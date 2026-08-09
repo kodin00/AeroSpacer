@@ -28,7 +28,7 @@ extension TreeNode {
                 try await workspace.rootTilingContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
                 try await workspace.floatingWindowsContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
             case .floatingWindowsContainer(let container):
-                let windows = container.children.filterIsInstance(of: Window.self)
+                let windows = container.children.filterIsInstance(of: Window.self).filter { !$0.isAwaitingOnWindowDetected }
                 // todo make it parallel among different workspaces. Get rid of 'try await'
                 let cm = CancellationMode.cancellable
                 let rects = try await windows.mapConcurrentlyOnMain(cm) { try await $0.getAxRect(cm) } // Probably not idempotent
@@ -113,12 +113,20 @@ extension Window {
 }
 
 extension TilingContainer {
+    /// Inhabited children that take part in the layout. Windows still awaiting their `on-window-detected`
+    /// callbacks are left out: reserving space for a window that is about to be moved elsewhere
+    /// makes its siblings jump, and the space is handed back a moment later.
+    @MainActor
+    private var inhabitedChildrenToLayout: [TreeNode] {
+        inhabitedChildren.filter { ($0 as? Window)?.isAwaitingOnWindowDetected != true }
+    }
+
     @MainActor
     fileprivate func layoutTiles(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         var point = point
         var virtualPoint = virtual.topLeftCorner
 
-        let inhabitedChildren = inhabitedChildren
+        let inhabitedChildren = inhabitedChildrenToLayout
 
         guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
             .div(inhabitedChildren.count) else { return }
@@ -152,9 +160,9 @@ extension TilingContainer {
 
     @MainActor
     fileprivate func layoutAccordion(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
-        let inhabitedChildren = inhabitedChildren
+        let inhabitedChildren = inhabitedChildrenToLayout
 
-        guard let mruIndex: Int = mostRecentInhabitedChild?.ownIndex(in: .inhabitedOnly) else { return }
+        let mruIndex: Int = mostRecentInhabitedChild.flatMap { inhabitedChildren.firstIndex(of: $0) } ?? 0
         for (index, child) in inhabitedChildren.enumerated() {
             let padding = CGFloat(config.accordionPadding)
             let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
