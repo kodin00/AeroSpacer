@@ -150,7 +150,11 @@ extension AxUiElementMock {
 
         if id == .iterm2 {
             guard case .res(let button) = fullscreenButton else { return .timeout }
-            if button == nil { return .res(false) }
+            if button == nil {
+                // Hotkey windows don't have the fullscreen button, and neither does the Settings window
+                guard case .res(let identifier) = getIndividual(Ax.identifierAttr) else { return .timeout }
+                if identifier != "mainPreferencesWindow" { return .res(false) }
+            }
         }
 
         // Wine gives Win32 windows that draw their own title bar (Steam, game launchers, borderless
