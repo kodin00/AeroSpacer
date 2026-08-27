@@ -25,41 +25,44 @@ import Common
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         focusFollowsTask = Task.startUnstructured { @MainActor in
             try checkCancellation(.cancellable)
-            // Ignores macOS menubar dropdown, but, unfortunately, it doesn't ignore non-native menu-like fake windows.
-            // todo: It would be cool to somehow reuse isWindowHeuristic logic here
-            if await isAxWindowUnderMouse(location) == false { return }
+            guard let windowId = await axWindowIdUnderMouse(location) else { return }
             try checkCancellation(.cancellable)
             let workspace = location.monitorApproximation.visibleWorkspace
-            var window: Window? = nil
-            for child in workspace.floatingWindowsContainer._mruChildren {
-                try checkCancellation(.cancellable)
-                guard let child = child as? Window else { continue }
-                guard let rect = try await child.getAxRect(.cancellable) else { continue }
-                if rect.contains(location) {
-                    window = child
-                    break
-                }
-            }
-            if window == nil {
-                window = location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
-            }
-            if let window {
-                try await runLightSession(.focusFollowsMouse, token) {
-                    _ = window.focusWindow()
-                    window.nativeFocus()
-                }
+            guard let window = try await managedWindowUnderMouse(windowId: windowId, location: location, workspace: workspace) else { return }
+            try await runLightSession(.focusFollowsMouse, token) {
+                _ = window.focusWindow()
+                window.nativeFocus()
             }
         }
     }
 }
 
+@MainActor
+func managedWindowUnderMouse(windowId: OpaqueWindowId, location: Point, workspace: Workspace) async throws -> Window? {
+    guard let window = Window.get(byId: windowId), window.nodeWorkspace === workspace else { return nil }
+
+    // Preserve AeroSpace's floating-window priority when the actual window under the pointer is managed.
+    // If the actual window is unmanaged, the guard above returns before this geometry fallback so transient
+    // overlays such as Choosy aren't dismissed in favor of a managed window behind them.
+    guard case .tilingContainer = window.windowParentCases, !window.isFullscreen else { return window }
+    for child in workspace.floatingWindowsContainer._mruChildren {
+        try checkCancellation(.cancellable)
+        guard let child = child as? Window else { continue }
+        guard let rect = try await child.getAxRect(.cancellable) else { continue }
+        if rect.contains(location) { return child }
+    }
+    return window
+}
+
 @concurrent
-private nonisolated func isAxWindowUnderMouse(_ location: Point) async -> Bool? {
+private nonisolated func axWindowIdUnderMouse(_ location: Point) async -> OpaqueWindowId? {
     let systemwide = AXUIElementCreateSystemWide()
     var element: AXUIElement?
     if unsafe AXUIElementCopyElementAtPosition(systemwide, Float(location.x), Float(location.y), &element) != .success {
         return nil
     }
     guard let element else { return nil }
-    return element.getIndividual(Ax.parentWindowRecursive).valueOrNil() != nil || element.getIndividual(Ax.roleAttr).valueOrNil() == kAXWindowRole
+    let window = element.getIndividual(Ax.parentWindowRecursive).valueOrNil()
+        ?? (element.getIndividual(Ax.roleAttr).valueOrNil() == kAXWindowRole ? element : nil)
+    return window?.containingNativeWindowId().valueOrNil().map { OpaqueWindowId(UInt64($0)) }
 }
