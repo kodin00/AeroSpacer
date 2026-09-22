@@ -17,7 +17,7 @@ struct JoinWithCommand: Command {
         let joinWithTarget = parent.children[neighborIndex]
         switch joinWithTarget.tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
             case .tilingContainer(let container):
-                return deepMoveIn(window: currentWindow, into: container, moveDirection: direction, io)
+                return deepMoveIn(node: currentWindow, into: container, moveDirection: direction, io)
             case .window:
                 let prevBinding = joinWithTarget.unbindFromParent()
                 let newParent = TilingContainer(

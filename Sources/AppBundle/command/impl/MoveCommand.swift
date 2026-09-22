@@ -18,24 +18,14 @@ struct MoveCommand: Command {
         ) {
             return .fail
         }
+        if args.parent {
+            guard let container = currentWindow.parentContainerToMoveOrReportError(io) else { return .fail }
+            return moveTilingNode(container, window: currentWindow, direction: direction, io, args)
+        }
         switch currentWindow.windowParentCases {
             case nil: return .fail
-            case .tilingContainer(let parent):
-                guard let indexOfCurrent = currentWindow.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
-                if parent.orientation == direction.orientation,
-                   let siblingIndex = parent.inhabitedSiblingIndex(of: indexOfCurrent, in: direction)
-                {
-                    switch parent.children[siblingIndex].tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
-                        case .tilingContainer(let topLevelSiblingTargetContainer):
-                            return deepMoveIn(window: currentWindow, into: topLevelSiblingTargetContainer, moveDirection: direction, io)
-                        case .window: // "swap windows"
-                            let prevBinding = currentWindow.unbindFromParent()
-                            currentWindow.bind(to: parent, adaptiveWeight: prevBinding.adaptiveWeight, index: siblingIndex)
-                            return .succ
-                    }
-                } else {
-                    return moveOut(tilingWindow: currentWindow, direction: direction, io, args)
-                }
+            case .tilingContainer:
+                return moveTilingNode(currentWindow, window: currentWindow, direction: direction, io, args)
             case .floatingWindowsContainer:
                 return await moveFloatingWindow_nonCancellable(currentWindow, direction, args, io)
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
@@ -43,6 +33,60 @@ struct MoveCommand: Command {
             case .macosPopupWindowsContainer:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
+    }
+}
+
+extension Window {
+    /// The node that `--parent` flag of `move`, `move-node-to-workspace` and `move-node-to-monitor` commands operates on
+    @MainActor
+    func parentContainerToMoveOrReportError(_ io: CmdIo) -> TilingContainer? {
+        switch windowParentCases {
+            case nil:
+                return nil
+            case .tilingContainer:
+                guard let (container, _) = nearestAliveTilingParent() else {
+                    io.err(bugPrompt())
+                    return nil
+                }
+                if container.isRootContainer {
+                    io.err("Can't move the parent container of window \(windowId): it's the root container of the workspace")
+                    return nil
+                }
+                return container
+            case .floatingWindowsContainer,
+                 .macosMinimizedWindowsContainer,
+                 .macosFullscreenWindowsContainer,
+                 .macosHiddenAppsWindowsContainer,
+                 .macosPopupWindowsContainer:
+                io.err("Can't move the parent container of window \(windowId): the window isn't a tiling window")
+                return nil
+        }
+    }
+}
+
+/// - Parameters:
+///   - node: The node to move. Either `window` itself or its parent container (`--parent` flag)
+@MainActor private func moveTilingNode(
+    _ node: TreeNode,
+    window: Window,
+    direction: CardinalDirection,
+    _ io: CmdIo,
+    _ args: MoveCmdArgs,
+) -> BinaryExitCode {
+    guard let parent = node.parent as? TilingContainer else { return .fail(io.err(bugPrompt())) }
+    guard let indexOfCurrent = node.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
+    guard parent.orientation == direction.orientation,
+          let siblingIndex = parent.inhabitedSiblingIndex(of: indexOfCurrent, in: direction)
+    else {
+        return moveOut(tilingNode: node, window: window, direction: direction, io, args)
+    }
+    switch parent.children[siblingIndex].tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
+        case .tilingContainer(let topLevelSiblingTargetContainer):
+            return deepMoveIn(node: node, into: topLevelSiblingTargetContainer, moveDirection: direction, io)
+        case .window: // "swap windows"
+            let prevBinding = node.unbindFromParent()
+            node.bind(to: parent, adaptiveWeight: prevBinding.adaptiveWeight, index: siblingIndex)
+            return .succ
     }
 }
 
@@ -84,6 +128,7 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
 }
 
 @MainActor private func hitWorkspaceBoundaries(
+    _ node: TreeNode,
     _ window: Window,
     _ workspace: Workspace,
     _ io: CmdIo,
@@ -96,7 +141,7 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
                 case .stop: return .succ
                 case .fail: return .fail
                 case .createImplicitContainer:
-                    createImplicitContainerAndMoveWindow(window, workspace, direction)
+                    createImplicitContainerAndMoveNode(node, workspace, direction)
                     return .succ
                 case .wrapAroundAllMonitors:
                     return .fail(io.err("Must be discarded by args parser"))
@@ -112,18 +157,20 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
                     window,
                     targetMonitor,
                     io,
+                    parent: args.parent,
                     direction: direction,
                     focusFollowsWindow: globalFocus.windowOrNil == window,
                     failIfNoop: false,
                 )
             } else {
                 guard let wrapped = monitors.get(wrappingIndex: index) else { return .fail(io.err(bugPrompt("\(index) \(monitors)"))) }
-                return hitAllMonitorsOuterFrameBoundaries(window, workspace, io, args, direction, wrapped)
+                return hitAllMonitorsOuterFrameBoundaries(node, window, workspace, io, args, direction, wrapped)
             }
     }
 }
 
 @MainActor private func hitAllMonitorsOuterFrameBoundaries(
+    _ node: TreeNode,
     _ window: Window,
     _ workspace: Workspace,
     _ io: CmdIo,
@@ -135,17 +182,18 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
         case .stop: return .succ
         case .fail: return .fail
         case .createImplicitContainer:
-            createImplicitContainerAndMoveWindow(window, workspace, direction)
+            createImplicitContainerAndMoveNode(node, workspace, direction)
             return .succ
         case .wrapAroundAllMonitors:
             if wrappedMonitor.rect.topLeftCorner == workspace.workspaceMonitorInfo.rect.topLeftCorner {
-                return wrapAroundTheWorkspace(window, workspace, direction)
+                return wrapAroundTheWorkspace(node, workspace, direction)
             }
 
             return moveWindowToMonitor(
                 window,
                 wrappedMonitor,
                 io,
+                parent: args.parent,
                 direction: direction,
                 focusFollowsWindow: globalFocus.windowOrNil == window,
                 failIfNoop: false,
@@ -154,18 +202,18 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
 }
 
 @MainActor private func wrapAroundTheWorkspace(
-    _ window: Window,
+    _ node: TreeNode,
     _ workspace: Workspace,
     _ direction: CardinalDirection,
 ) -> BinaryExitCode {
     if workspace.rootTilingContainer.orientation == direction.orientation {
-        window.bind(
+        node.bind(
             to: workspace.rootTilingContainer,
             adaptiveWeight: WEIGHT_AUTO,
             index: direction.isPositive ? 0 : INDEX_BIND_LAST,
         )
     } else {
-        createImplicitContainerAndMoveWindow(window, workspace, direction.opposite)
+        createImplicitContainerAndMoveNode(node, workspace, direction.opposite)
     }
     return .succ
 }
@@ -173,12 +221,13 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
 private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimized windows and windows of hidden apps isn't yet supported. This behavior is subject to change"
 
 @MainActor private func moveOut(
-    tilingWindow window: Window,
+    tilingNode node: TreeNode,
+    window: Window,
     direction: CardinalDirection,
     _ io: CmdIo,
     _ args: MoveCmdArgs,
 ) -> BinaryExitCode {
-    let proposedSibling = window.parents.first(where: { proposedSibling in
+    let proposedSibling = node.parents.first(where: { proposedSibling in
         return switch proposedSibling.parent?.cases {
             case .tilingContainer(let proposedParent):
                 switch proposedParent.lifeStatus {
@@ -203,15 +252,15 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
         case .tilingContainer(let parent):
             check(parent.orientation == direction.orientation)
             guard let ownIndex = proposedSibling.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
-            window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: ownIndex + direction.insertionOffset)
+            node.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: ownIndex + direction.insertionOffset)
             return .succ
         case .workspace(let parent):
-            return hitWorkspaceBoundaries(window, parent, io, args, direction)
+            return hitWorkspaceBoundaries(node, window, parent, io, args, direction)
     }
 }
 
-@MainActor private func createImplicitContainerAndMoveWindow(
-    _ window: Window,
+@MainActor private func createImplicitContainerAndMoveNode(
+    _ node: TreeNode,
     _ workspace: Workspace,
     _ direction: CardinalDirection,
 ) {
@@ -221,17 +270,17 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     _ = TilingContainer(parent: workspace, adaptiveWeight: WEIGHT_AUTO, direction.orientation, .tiles, index: 0)
     check(prevRoot != workspace.rootTilingContainer)
     prevRoot.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: 0)
-    window.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: direction.insertionOffset)
+    node.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: direction.insertionOffset)
 }
 
-@MainActor func deepMoveIn(window: Window, into container: TilingContainer, moveDirection: CardinalDirection, _ io: CmdIo) -> BinaryExitCode {
+@MainActor func deepMoveIn(node: TreeNode, into container: TilingContainer, moveDirection: CardinalDirection, _ io: CmdIo) -> BinaryExitCode {
     let deepTarget = container.tilingTreeNodeCasesOrDie().findDeepMoveInTargetRecursive(moveDirection.orientation)
     switch deepTarget {
         case .tilingContainer(let deepTarget):
-            window.bind(to: deepTarget, adaptiveWeight: WEIGHT_AUTO, index: 0)
+            node.bind(to: deepTarget, adaptiveWeight: WEIGHT_AUTO, index: 0)
         case .window(let deepTarget):
             guard let (parent, deepTargetIndex) = deepTarget.nearestAliveTilingParent() else { return .fail(io.err(bugPrompt())) }
-            window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: deepTargetIndex + 1)
+            node.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: deepTargetIndex + 1)
     }
     return .succ
 }

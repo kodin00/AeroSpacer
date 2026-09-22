@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace move [-h|--help] [--window-id <window-id>] [--boundaries <boundary>]
+aerospace move [-h|--help] [--window-id <window-id>] [--parent] [--boundaries <boundary>]
                [--boundaries-action <boundary-action>] [--fail-if-fullscreen]
                [--fail-if-macos-native-fullscreen] [--floating-pixels <pixels>]
                (left|down|up|right)
@@ -37,6 +37,10 @@ If the window is floating, move it in the specified direction by `<pixels>`. +
 If omitted, the window moves by 10% of the monitor width or height, depending on the direction. +
 Floating windows stop at the edge of the monitor. `--boundaries` and `--boundaries-action` don't affect them. +
 The command fails if the workspace of the floating window is invisible.
+
+--parent::
+Move the parent container of the window instead of the window itself.
+The command fails if the window isn't a tiling window, or if its parent container is the root container of the workspace.
 
 --boundaries <boundary>::
 Defines move boundaries. +
@@ -156,6 +160,28 @@ Instead, `window 2` would be moved to the monitor above the current.
 a move beyond the outer edge of the monitor set moves the window to the active
 workspace on the monitor at the opposite outer edge. On a single-monitor setup,
 the window instead wraps to the opposite edge of its current workspace.
+
+. *Move the parent container*
++
+Given this layout
++
+----
+h_tiles
+├── window 1
+└── v_tiles
+    ├── window 2 (focused)
+    └── window 3
+----
++
+`move --parent left` will result in the following layout
++
+----
+h_tiles
+├── v_tiles
+│   ├── window 2 (focused)
+│   └── window 3
+└── window 1
+----
 
 // end::body[]
 
