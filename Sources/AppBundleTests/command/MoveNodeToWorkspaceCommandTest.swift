@@ -13,6 +13,8 @@ struct MoveNodeToWorkspaceCommandTest {
         assertEquals(parseCommand("move-node-to-workspace --stdin foo").errorOrNil, "--stdin and --no-stdin require using (next|prev) argument")
         testParseSingleCommandSucc("move-node-to-workspace --stdin next", MoveNodeToWorkspaceCmdArgs(target: .relative(.next)).with(\.commonState.explicitStdinFlag, true))
         testParseSingleCommandSucc("move-node-to-workspace --no-stdin next", MoveNodeToWorkspaceCmdArgs(target: .relative(.next)).with(\.commonState.explicitStdinFlag, false))
+        testParseSingleCommandSucc("move-node-to-workspace --root foo", MoveNodeToWorkspaceCmdArgs(workspace: "foo").with(\.root, true))
+        testParseSingleCommandSucc("move-node-to-workspace --root next", MoveNodeToWorkspaceCmdArgs(target: .relative(.next)).with(\.root, true))
     }
 
     @Test func testParseDoubleDash() {
@@ -186,5 +188,183 @@ struct MoveNodeToWorkspaceCommandTest {
 
         assertTrue(Workspace.getOrCreate(byName: "a").isEffectivelyEmpty)
         assertEquals((Workspace.getOrCreate(byName: "x").rootTilingContainer.children.singleOrNil() as? Window)?.windowId, 1)
+    }
+
+    @Test func testRoot_emptyTargetWorkspace() async {
+        let workspaceA = Workspace.getOrCreate(byName: "a")
+        let root = workspaceA.rootTilingContainer.apply {
+            $0.layout = .accordion
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 1, parent: $0)
+                assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+            }
+            TestWindow.new(id: 3, parent: $0)
+        }
+
+        let result = await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, [])
+        assertTrue(workspaceA.isEffectivelyEmpty)
+        assertTrue(workspaceA.rootTilingContainer !== root)
+        assertEquals(Workspace.getOrCreate(byName: "b").rootTilingContainer.layoutDescription, .h_tiles([
+            .h_accordion([
+                .v_tiles([.window(1), .window(2)]),
+                .window(3),
+            ]),
+        ]))
+        assertEquals(globalFocus.workspace.name, "a")
+    }
+
+    @Test func testRoot_emptyTargetWorkspace_normalizationPreservesLayout() async {
+        config.enableNormalizationFlattenContainers = true
+        let root = Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            $0.layout = .accordion
+            TestWindow.new(id: 1, parent: $0)
+            assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+        }
+
+        await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        let workspaceB = Workspace.getOrCreate(byName: "b")
+        workspaceB.normalizeContainers()
+        assertTrue(workspaceB.rootTilingContainer === root)
+        assertEquals(workspaceB.rootTilingContainer.layoutDescription, .h_accordion([.window(1), .window(2)]))
+    }
+
+    @Test func testRoot_nonEmptyTargetWorkspace() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+        }
+        let rootB = Workspace.getOrCreate(byName: "b").rootTilingContainer.apply {
+            TestWindow.new(id: 3, parent: $0)
+        }
+
+        await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertTrue(Workspace.getOrCreate(byName: "a").isEffectivelyEmpty)
+        assertTrue(Workspace.getOrCreate(byName: "b").rootTilingContainer === rootB)
+        assertEquals(rootB.layoutDescription, .h_tiles([
+            .window(3),
+            .h_tiles([.window(1), .window(2)]),
+        ]))
+    }
+
+    @Test func testRoot_floatingWindowsStay() async {
+        let workspaceA = Workspace.getOrCreate(byName: "a").apply {
+            TestWindow.new(id: 1, parent: $0.rootTilingContainer)
+            assertTrue(TestWindow.new(id: 2, parent: $0.floatingWindowsContainer).focusWindow())
+        }
+
+        await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(workspaceA.floatingWindows.map(\.windowId), [2])
+        assertTrue(workspaceA.rootTilingContainer.isEffectivelyEmpty)
+        assertEquals(Workspace.getOrCreate(byName: "b").rootTilingContainer.allLeafWindowsRecursive.map(\.windowId), [1])
+        assertEquals(Workspace.getOrCreate(byName: "b").floatingWindows.map(\.windowId), [])
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+    }
+
+    @Test func testRoot_noTilingWindows_succWithMessage() async {
+        Workspace.getOrCreate(byName: "a").apply {
+            assertTrue(TestWindow.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow())
+        }
+
+        let result = await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, ["Workspace 'a' doesn't have tiling windows. Tip: use --fail-if-noop to exit with non-zero code"])
+        assertEquals(Workspace.getOrCreate(byName: "a").floatingWindows.map(\.windowId), [1])
+        assertTrue(Workspace.getOrCreate(byName: "b").isEffectivelyEmpty)
+    }
+
+    @Test func testRoot_noTilingWindows_failIfNoop() async {
+        Workspace.getOrCreate(byName: "a").apply {
+            assertTrue(TestWindow.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow())
+        }
+
+        let result = await parseCommand("move-node-to-workspace --root --fail-if-noop b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(result.stderr, [])
+        assertTrue(Workspace.getOrCreate(byName: "b").isEffectivelyEmpty)
+    }
+
+    @Test func testRoot_sameWorkspace_succWithMessage() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            assertTrue(TestWindow.new(id: 1, parent: $0).focusWindow())
+        }
+
+        let result = await parseCommand("move-node-to-workspace --root a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, ["Tiling root node already belongs to workspace 'a'. Tip: use --fail-if-noop to exit with non-zero code"])
+        assertEquals(Workspace.getOrCreate(byName: "a").rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
+    }
+
+    @Test func testRoot_sameWorkspace_failIfNoop() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            assertTrue(TestWindow.new(id: 1, parent: $0).focusWindow())
+        }
+
+        let result = await parseCommand("move-node-to-workspace --root --fail-if-noop a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(result.stderr, [])
+        assertEquals(Workspace.getOrCreate(byName: "a").rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
+    }
+
+    @Test func testRoot_focusFollowsWindow() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+            TestWindow.new(id: 3, parent: $0) // Becomes the most recent window, but it's not focused
+        }
+        assertEquals(globalFocus.workspace.name, "a")
+
+        await parseCommand("move-node-to-workspace --root --focus-follows-window b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.workspace.name, "b")
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        assertTrue(Workspace.getOrCreate(byName: "a").isEffectivelyEmpty)
+    }
+
+    @Test func testRoot_focusFollowsWindow_floatingFocusedWindow() async {
+        Workspace.getOrCreate(byName: "a").apply {
+            $0.rootTilingContainer.apply {
+                TestWindow.new(id: 1, parent: $0)
+                TestWindow.new(id: 2, parent: $0)
+            }
+            assertTrue(TestWindow.new(id: 3, parent: $0.floatingWindowsContainer).focusWindow())
+        }
+
+        await parseCommand("move-node-to-workspace --root --focus-follows-window b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.workspace.name, "b")
+        assertEquals(globalFocus.windowOrNil?.windowId, 2) // The most recent window of the moved root
+        assertEquals(Workspace.getOrCreate(byName: "a").floatingWindows.map(\.windowId), [3])
+    }
+
+    @Test func testRoot_withWindowIdFlag_movesThatWindowsWorkspaceRoot() async {
+        let workspaceA = Workspace.getOrCreate(byName: "a").apply {
+            $0.rootTilingContainer.apply {
+                assertTrue(TestWindow.new(id: 1, parent: $0).focusWindow())
+            }
+        }
+        Workspace.getOrCreate(byName: "b").rootTilingContainer.apply {
+            TestWindow.new(id: 2, parent: $0)
+            TestWindow.new(id: 3, parent: $0)
+        }
+
+        await parseCommand("move-node-to-workspace --root --window-id 2 c").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(workspaceA.rootTilingContainer.layoutDescription, .h_tiles([.window(1)])) // Focused workspace must be untouched
+        assertTrue(Workspace.getOrCreate(byName: "b").isEffectivelyEmpty)
+        assertEquals(Workspace.getOrCreate(byName: "c").rootTilingContainer.layoutDescription, .h_tiles([.h_tiles([.window(2), .window(3)])]))
+        assertEquals(globalFocus.workspace, workspaceA)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+    }
+
+    @Test func testRoot_relativeNext() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+        }
+        // Make "b" alive so the relative target has somewhere to go
+        _ = Workspace.getOrCreate(byName: "b").rootTilingContainer
+
+        await parseCommand("move-node-to-workspace --root next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertTrue(Workspace.getOrCreate(byName: "a").isEffectivelyEmpty)
+        assertEquals(Workspace.getOrCreate(byName: "b").rootTilingContainer.allLeafWindowsRecursive.map(\.windowId), [1, 2])
     }
 }
