@@ -18,6 +18,7 @@ struct ResizeCommandTest {
 
         testParseSingleCommandSucc("resize height 10", ResizeCmdArgs(rawArgs: [], dimension: .height, units: .set(10)))
         testParseSingleCommandSucc("resize width 10", ResizeCmdArgs(rawArgs: [], dimension: .width, units: .set(10)))
+        testParseSingleCommandSucc("resize --window-id=1 smart -10", ResizeCmdArgs(rawArgs: [], dimension: .smart, units: .subtract(10)).with(\.windowId, 1))
 
         testParseCommandFail("resize s 10", msg: """
             ERROR: Can't parse 's'.
