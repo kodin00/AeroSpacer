@@ -125,6 +125,12 @@ extension Workspace {
 @MainActor private var _prevFocus: FrozenFocus? = nil
 @MainActor var prevFocus: LiveFocus? { _prevFocus?.live.takeIf { $0 != globalFocus } }
 
+// Used by focus-monitor-back-and-forth
+@MainActor private weak var _lastKnownFocusedMonitor: Monitor? = nil
+@MainActor weak var _prevFocusedMonitor: Monitor? = nil
+/// nil if the previously focused monitor got disconnected
+@MainActor var prevFocusedMonitor: Monitor? { Monitor.all.first { $0 === _prevFocusedMonitor } }
+
 @MainActor private var onFocusChangedRecursionGuard = false
 // Should be called in refreshSession
 @MainActor func checkOnFocusChangedCallbacks_nonCancellable() async {
@@ -148,6 +154,12 @@ extension Workspace {
         hasFocusedMonitorChanged = true
     }
     _lastKnownFocus = frozenFocus
+    // Don't rely on monitorId_oneBased. It also changes when other monitors get (dis)connected or rearranged
+    let focusedMonitor = focus.workspace.workspaceMonitorInfo.toMonitorOrRearrangeMonitors()
+    if focusedMonitor !== _lastKnownFocusedMonitor {
+        _prevFocusedMonitor = _lastKnownFocusedMonitor
+        _lastKnownFocusedMonitor = focusedMonitor
+    }
 
     if onFocusChangedRecursionGuard { return }
     onFocusChangedRecursionGuard = true
