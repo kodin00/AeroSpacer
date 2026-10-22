@@ -10,6 +10,7 @@ enum KnownBundleId: String, Equatable {
     case dew = "com.dewbrowser.macos"
     case emacs = "org.gnu.Emacs"
     case finder = "com.apple.finder"
+    case flStudio = "com.image-line.flstudio"
     case ghostty = "com.mitchellh.ghostty"
     case gimp = "org.gimp.gimp-2.10"
     case grokBot = "com.anysphere.sand"
