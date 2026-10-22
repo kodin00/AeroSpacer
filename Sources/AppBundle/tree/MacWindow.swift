@@ -256,7 +256,11 @@ private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ m
 private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
     window?.unbindFromParent() // It's important to unbind to get correct data from below
     if let (tilingParent, index) = workspace.mostRecentWindowRecursive?.nearestAliveTilingParent() {
-        return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)
+        let index = switch config.defaultWindowsInsertionPoint {
+            case .afterTheMruWindow: index + 1
+            case .beforeTheMruWindow: index
+        }
+        return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index)
     } else {
         return BindingData(
             parent: workspace.rootTilingContainer,
