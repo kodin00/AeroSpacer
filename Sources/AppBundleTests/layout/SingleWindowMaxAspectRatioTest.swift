@@ -11,7 +11,7 @@ struct SingleWindowMaxAspectRatioTest {
 
     init() {
         setUpWorkspacesForTests()
-        config.accordionPadding = 0
+        config.accordionPadding = .points(0)
         config.singleWindowMaxAspectRatio = AspectRatio(width: 1, height: 1)
         root = Workspace.getOrCreate(byName: name).rootTilingContainer
     }

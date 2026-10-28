@@ -193,7 +193,11 @@ extension TilingContainer {
 
         let mruIndex: Int = mostRecentInhabitedChild.flatMap { inhabitedChildren.firstIndex(of: $0) } ?? 0
         for (index, child) in inhabitedChildren.enumerated() {
-            let padding = CGFloat(config.accordionPadding)
+            let monitorRect = context.workspace.workspaceMonitorInfo.visibleRect
+            let padding = config.accordionPadding.resolve(
+                monitorDimension: orientation == .h ? monitorRect.width : monitorRect.height,
+                containerDimension: orientation == .h ? width : height,
+            )
             let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
                 case 0 where inhabitedChildren.count == 1: (0, 0)
                 case 0:                                    (0, padding)
