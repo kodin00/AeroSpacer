@@ -44,6 +44,7 @@ struct Config: Withable {
     var enableAutoTiling: Bool = false
     var experimentalNativeTabs: Bool = false
     var defaultWindowsInsertionPoint: WindowsInsertionPoint = .afterTheMruWindow
+    var workspaceLayout: [String: LayoutSkeleton] = [:]
     var startAtLogin: Bool = false
     var autoReloadConfig: Bool = false
     var automaticallyUnhideMacosHiddenApps: Bool = false
