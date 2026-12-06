@@ -69,7 +69,7 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
             ))
             try await runLightSession(.hotkeyBinding, .checkServerIsEnabledOrDie()) { () throws in
                 _ = await config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
-                    .run(.defaultEnv, .emptyStdin)
+                    .run(CmdEnv(hotkeyModifiers: binding.trigger.modifiers), .emptyStdin)
             }
         }
     }
@@ -88,6 +88,14 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
 enum HotkeyTrigger: Equatable, Sendable {
     case keyCombo(modifiers: NSEvent.ModifierFlags, keyCode: Key)
     case doubleTapModifier(NSEvent.ModifierFlags)
+
+    /// Modifiers that are held while the binding is triggered. nil if the modifiers are already released
+    var modifiers: NSEvent.ModifierFlags? {
+        switch self {
+            case .keyCombo(let modifiers, _): modifiers
+            case .doubleTapModifier: nil
+        }
+    }
 }
 
 struct HotkeyBinding: Equatable, Sendable {
