@@ -74,8 +74,18 @@ final class MacApp: AbstractApp {
                     (refreshObs, [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification] + (experimentalNativeTabs ? [kAXMainWindowChangedNotification] : [])),
                 ]
                 let job = RunLoopJob(.cancellable)
+                func optionalSubscriptions() -> [AxSubscription] {
+                    if !experimentalNativeTabs { return [] }
+                    // Merging windows into native tabs only fires kAXTitleChangedNotification on tab buttons
+                    let handlers: HandlerToNotifKeyMapping = unsafe [(nativeTabButtonObs, [kAXTitleChangedNotification])]
+                    return switch try? unsafe AxSubscription.bulkSubscribe(nsApp, axApp, job, handlers) {
+                        case .success(let subscriptions): subscriptions
+                        case .failure, nil: []
+                    }
+                }
                 let (app, isApiDisabled): (MacApp?, Bool) = switch try? unsafe AxSubscription.bulkSubscribe(nsApp, axApp, job, handlers) {
-                    case .success(let subscriptions): (MacApp(nsApp, axApp, subscriptions, Thread.current), false)
+                    case .success(let subscriptions):
+                        (MacApp(nsApp, axApp, subscriptions + optionalSubscriptions(), Thread.current), false)
                     // AXIsProcessTrusted() keeps returning true in this state. E.g. after the app bundle is replaced on disk
                     case .failure(let error): (nil, error == .apiDisabled)
                     case nil: (nil, false)
