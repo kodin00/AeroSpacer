@@ -73,6 +73,7 @@ func setUpWorkspacesForTests() {
     TestApp.shared.windows = []
 
     global_layoutForNextDetectedWindow = nil
+    resetClosedWindowsCache()
 }
 
 /// Replaces the single test monitor with monitors of the given rects. The monitor at (0, 0) is the main monitor.

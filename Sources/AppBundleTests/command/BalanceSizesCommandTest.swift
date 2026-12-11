@@ -92,13 +92,11 @@ struct BalanceSizesCommandTest {
     }
 
     @Test func testBalanceSizesResetsClosedWindowsCache() async {
-        resetClosedWindowsCache()
-        defer { resetClosedWindowsCache() }
         let workspace = Workspace.getOrCreate(byName: name)
         let window1 = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, adaptiveWeight: 100)
         let window2 = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, adaptiveWeight: 300)
         let closedWindow = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
-        cacheClosedWindowIfNeeded()
+        cacheClosedWindowIfNeeded(closedWindow.windowId, skipSnapshot: false)
         closedWindow.unbindFromParent()
         assertTrue(isInClosedWindowsCache(closedWindow.windowId))
 
