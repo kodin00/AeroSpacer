@@ -19,7 +19,9 @@ extension TilingContainer {
     ///       Is it O(n^2) complexity?
     @MainActor fileprivate func unbindEmptyAndFlattenContainersRecursive() {
         if isRootContainer { // Special logic for root node to keep it always bound
-            if let child = children.singleOrNil() as? TilingContainer, config.enableNormalizationFlattenContainers {
+            if let child = children.singleOrNil() as? TilingContainer, !child.isActiveMacosFullscreenPlaceholder,
+               config.enableNormalizationFlattenContainers
+            {
                 // Binding marks the bound node as the most recent one. Remember the MRU order to restore it afterwards
                 let mruBefore = parent?.mostRecentWindowRecursive
                 let grandChildrenByMru = Array(child._mruChildren)
@@ -54,7 +56,7 @@ extension TilingContainer {
                 (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
                 inhabitedChildrenCount += child.tilingTreeNodeCasesOrDie().isInhabited ? 1 : 0
             }
-            if children.isEmpty {
+            if children.isEmpty && !isActiveMacosFullscreenPlaceholder {
                 unbindFromParent()
             }
             if inhabitedChildrenCount == 1 && config.enableNormalizationFlattenContainers {
