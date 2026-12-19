@@ -61,6 +61,9 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
+    for child in macosMinimizedWindowsContainer.children + macosPopupWindowsContainer.children {
+        child.unbindFromParent()
+    }
     monitorInfosForTests = [testMonitorInfo]
     gcMonitors()
     check(Workspace.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
