@@ -112,6 +112,7 @@ func refreshModel_nonCancellable() async {
         gcMonitors() // Must go first. Light sessions and refresh() must not see stale monitors
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
+        checkOnMonitorsChanged()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }
