@@ -62,7 +62,7 @@ struct FocusAfterWindowDeathTest {
         assertEquals(globalFocus.windowOrNil, floating)
     }
 
-    // macOS may focus a window on another workspace before AeroSpace notices that the focused window is dead
+    // macOS may focus a window on another workspace before AeroSpacer notices that the focused window is dead
     @Test func testWindowDiesOnPreviousWorkspace_returnToItsWorkspace() {
         let workspaceA = Workspace.getOrCreate(byName: "a")
         let workspaceB = Workspace.getOrCreate(byName: "b")
