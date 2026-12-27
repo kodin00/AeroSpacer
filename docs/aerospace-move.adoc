@@ -34,7 +34,9 @@ include::./util/window-id-flag-desc.adoc[]
 
 --floating-pixels <pixels>::
 If the window is floating, move it in the specified direction by `<pixels>`. +
-If omitted, the window moves by 10% of the monitor width or height, depending on the direction.
+If omitted, the window moves by 10% of the monitor width or height, depending on the direction. +
+Floating windows stop at the edge of the monitor. `--boundaries` and `--boundaries-action` don't affect them. +
+The command fails if the workspace of the floating window is invisible.
 
 --boundaries <boundary>::
 Defines move boundaries. +
