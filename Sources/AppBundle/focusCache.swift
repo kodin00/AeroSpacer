@@ -43,22 +43,7 @@ func applyFocusCacheObservation(
         decision: decision,
         adopt: {
             if nativeFocused?.windowId != lastKnownNativeFocusedWindowId {
-                // macOS hands focus to applications on its own: notification banners, background apps,
-                // apps finishing their launch. Following that focus blindly calls focusWindow(), which
-                // makes the window's workspace visible on its monitor, i.e. the visible workspace
-                // switches under the user while they are working somewhere else.
-                //
-                // With `reveal-workspace-on-passive-focus = false`, a passive trigger no longer reveals
-                // an invisible workspace. Instead the native focus is pulled back to the window AeroSpace
-                // has focused. Otherwise, the user would type into a window they cannot see.
-                let wouldYankTheScreen = !config.revealWorkspaceOnPassiveFocus
-                    && !(refreshSessionEvent?.isExplicitUserTrigger ?? false)
-                    && nativeFocused?.visualWorkspace.map { !$0.isVisible } == true
-                if wouldYankTheScreen, let focusToRestore = globalFocus.windowOrNil {
-                    focusToRestore.nativeFocus()
-                } else {
-                    _ = nativeFocused?.focusWindow()
-                }
+                followNativeFocus(nativeFocused)
                 lastKnownNativeFocusedWindowId = nativeFocused?.windowId
             }
             (nativeFocused?.app as? MacApp)?.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId

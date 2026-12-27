@@ -106,20 +106,7 @@ struct ConfigTest {
         )
         assertEquals(result.errors, [])
         assertEquals(result.config.revealWorkspaceOnPassiveFocus, false)
-        // Default must stay stock (true) so the patch is purely additive
         assertEquals(parseConfig("").config.revealWorkspaceOnPassiveFocus, true)
-    }
-
-    @Test func testExplicitUserTriggerClassification() {
-        // Passive triggers must not reveal a hidden workspace on their own
-        assertEquals(RefreshSessionEvent.globalObserver("NSWorkspaceDidActivateApplicationNotification").isExplicitUserTrigger, false)
-        assertEquals(RefreshSessionEvent.ax("someAxEvent").isExplicitUserTrigger, false)
-        assertEquals(RefreshSessionEvent.configAutoReload.isExplicitUserTrigger, false)
-        // Deliberate user actions keep the stock follow behaviour
-        assertEquals(RefreshSessionEvent.hotkeyBinding.isExplicitUserTrigger, true)
-        assertEquals(RefreshSessionEvent.globalObserverLeftMouseUp.isExplicitUserTrigger, true)
-        assertEquals(RefreshSessionEvent.focusFollowsMouse.isExplicitUserTrigger, true)
-        assertEquals(RefreshSessionEvent.menuBarButton.isExplicitUserTrigger, true)
     }
 
     @Test func testExecOnWorkspaceChangeDifferentTypesError() {

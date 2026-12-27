@@ -50,6 +50,7 @@ func runHeavyCompleteRefreshSession(
             updateTrayText()
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
+            returnIgnoredNativeFocus()
             normalizeContainers() // normalizeLayoutReason might have attached and detached windows
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }

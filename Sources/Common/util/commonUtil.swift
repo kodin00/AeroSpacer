@@ -92,15 +92,15 @@ public enum RefreshSessionEvent: Sendable, CustomStringConvertible {
         if case .focusFollowsMouse = self { return true } else { return false }
     }
 
-    /// True when the refresh was triggered by something the user did on purpose: a hotkey,
-    /// a CLI command, the menu bar, a mouse click, focus-follows-mouse, or startup.
-    /// Everything else (app activation, AX-reported focus changes, display events, config
-    /// reload) is passive: it must not reveal a hidden workspace on its own.
-    public var isExplicitUserTrigger: Bool {
+    /// Whether the workspace of the native focused window may be revealed if `reveal-workspace-on-passive-focus = false`.
+    ///
+    /// Commands and focus-follows-mouse choose what to focus themselves. They must not follow the native focus on top of
+    /// that, otherwise a status bar that queries AeroSpace when an app gets activated would reveal the workspace
+    public var canRevealNativeFocusedWorkspace: Bool {
         switch self {
-            case .hotkeyBinding, .socketServer, .menuBarButton, .globalObserverLeftMouseUp,
-                 .focusFollowsMouse, .startup, .resetManipulatedWithMouse: true
-            default: false
+            case .globalObserverLeftMouseUp, .menuBarButton, .startup: true
+            case .socketServer(let args): args is EnableCmdArgs // The user could have focused anything while AeroSpace was disabled
+            case .ax, .configAutoReload, .focusFollowsMouse, .globalObserver, .hotkeyBinding, .resetManipulatedWithMouse: false
         }
     }
 
