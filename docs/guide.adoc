@@ -10,51 +10,18 @@ You can skip parts that are obvious.
 [#installation]
 == Installation
 
-[#homebrew-installation]
-=== Homebrew installation (Preferred)
+[#build-from-sources]
+=== Build from sources
 
-https://brew.sh/[Homebrew] is a package manager for macOS
+AeroSpacer has no prebuilt releases or Homebrew tap of its own. `brew install --cask nikitabobko/tap/aerospace` installs the original AeroSpace, not AeroSpacer.
 
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace
-----
+. Install the dependencies and create the codesign certificate, see https://github.com/kodin00/AeroSpacer/blob/main/dev-docs/development.md[Development Notes]
+. Run `./install-from-sources.sh` in the root of the repository. It builds `AeroSpacer.app` and the `aerospace` CLI, and installs them as a local Homebrew cask
+
+The script uninstalls the `aerospace` cask of the original AeroSpace, if it's installed. Both apps use the same config, socket and bundle id, so don't run them side by side.
 
 *(Optional)* You might need to configure your shell to enable completion provided by homebrew packages: https://docs.brew.sh/Shell-Completion
 AeroSpacer provides bash, fish and zsh completions.
-
-You can also install specific previous https://github.com/nikitabobko/homebrew-tap/tree/main/Casks[pinned homebrew Casks versions]:
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace@0.12.0
-----
-
-[#manual-installation]
-=== Manual installation
-
-. Download the latest available zip from https://github.com/nikitabobko/AeroSpace/releases[releases page]
-. Unpack zip
-. Put unpacked `AeroSpacer-v$VERSION/AeroSpacer.app` to `/Applications`
-. Put unpacked `AeroSpacer-v$VERSION/bin/aerospace` anywhere to `$PATH`
-(The step is optional. It is only needed if you want to be able to interact with AeroSpacer from CLI)
-
-If you see this message
-
-----
-"AeroSpacer.app" can't be opened because Apple cannot check it for malicious software.
-----
-
-**Option 1** to resolve the problem
-
-```
-xattr -d com.apple.quarantine /Applications/AeroSpacer.app
-```
-
-**Option 2** to resolve the problem
-
-. navigate in Finder to `/Applications/AeroSpacer.app`
-. Right mouse click
-. Open (yes, it's that stupid)
 
 [#configuring-aerospace]
 == Configuring AeroSpacer
