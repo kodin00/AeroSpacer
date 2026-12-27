@@ -110,4 +110,13 @@ struct FocusFollowsMouseTest {
             right,
         )
     }
+
+    @Test func testFallsBackToTheLayoutOnlyWhenTheHitTestFails() async throws {
+        let workspace = Workspace.getOrCreate(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        window.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100)
+
+        assertEquals(try await windowToFocusOnHover(.failed, Point(x: 50, y: 50), workspace), window)
+        assertNil(try await windowToFocusOnHover(.noWindow, Point(x: 50, y: 50), workspace))
+    }
 }

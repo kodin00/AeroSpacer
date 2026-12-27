@@ -27,15 +27,23 @@ import Common
             try checkCancellation(.cancellable)
             let hit = await axHitTest(location)
             try checkCancellation(.cancellable)
-            guard case .window(let nativeWindowId, let pid) = hit else { return }
             let workspace = location.monitorApproximation.visibleWorkspace
-            let hitWindow = Window.get(byNativeId: nativeWindowId, pid: pid)
-            guard let window = try await managedWindowUnderMouse(hitWindow, location, workspace) else { return }
+            guard let window = try await windowToFocusOnHover(hit, location, workspace) else { return }
             try await runLightSession(.focusFollowsMouse, token) {
                 _ = window.focusWindow()
                 window.nativeFocus()
             }
         }
+    }
+}
+
+@MainActor
+func windowToFocusOnHover(_ hit: AxHitTestResult, _ location: Point, _ workspace: Workspace) async throws -> Window? {
+    switch hit {
+        case .window(let nativeWindowId, let pid):
+            try await managedWindowUnderMouse(Window.get(byNativeId: nativeWindowId, pid: pid), location, workspace)
+        case .noWindow: nil
+        case .failed: try await findWindowByLayout(location, workspace)
     }
 }
 
@@ -47,13 +55,18 @@ func managedWindowUnderMouse(_ hitWindow: Window?, _ location: Point, _ workspac
     // If the actual window is unmanaged, the guard above returns before this geometry fallback so transient
     // overlays such as Choosy aren't dismissed in favor of a managed window behind them.
     guard case .tilingContainer = window.windowParentCases, !window.isFullscreen else { return window }
+    // The hit window is only a proof that nothing unmanaged covers the workspace. Don't return it right away, because
+    // in accordion the neighbours peek out from behind the most recent window, and hovering them must not focus them
+    return try await findWindowByLayout(location, workspace) ?? window
+}
+
+@MainActor
+private func findWindowByLayout(_ location: Point, _ workspace: Workspace) async throws -> Window? {
     for child in workspace.floatingWindowsContainer._mruChildren {
         try checkCancellation(.cancellable)
         guard let child = child as? Window else { continue }
         guard let rect = try await child.getAxRect(.cancellable) else { continue }
         if rect.contains(location) { return child }
     }
-    // The hit window is only a proof that nothing unmanaged covers the workspace. Don't return it right away, because
-    // in accordion the neighbours peek out from behind the most recent window, and hovering them must not focus them
-    return location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true) ?? window
+    return location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
 }
