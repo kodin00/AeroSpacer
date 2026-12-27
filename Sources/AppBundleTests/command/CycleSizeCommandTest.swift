@@ -52,7 +52,7 @@ struct CycleSizeCommandTest {
         _ = window1.focusWindow()
 
         await parseCommand("cycle-size 25% 50% 75%").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        // The current size is 50%. The next one is 75% of 100 = 75. diff = +25, childDiff = 25
+        // The current size is 50%. The next one is 75% of 100 = 75. The sibling gets the rest
         assertEquals(window1.hWeight, 75)
         assertEquals(window2.hWeight, 25)
     }
@@ -85,7 +85,7 @@ struct CycleSizeCommandTest {
 
         await parseCommand("cycle-size 33% 60%").cmdOrDie.run(.defaultEnv, .emptyStdin)
         // 100/300 is 33.33% which rounds to the requested 33%, so the next size is 60% of 300 = 180
-        // diff = +80, childDiff = 80 / (3 - 1) = 40
+        // The siblings share the remaining 120
         assertEquals(window1.hWeight, 180)
         assertEquals(window2.hWeight, 60)
         assertEquals(window3.hWeight, 60)
@@ -103,10 +103,46 @@ struct CycleSizeCommandTest {
         _ = window1.focusWindow()
 
         await parseCommand("cycle-size 50% 60%").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        // 33% isn't requested, so the first size is applied. 50% of 300 = 150. diff = +50, childDiff = 25
+        // 33% isn't requested, so the first size is applied. 50% of 300 = 150. The siblings share the rest
         assertEquals(window1.hWeight, 150)
         assertEquals(window2.hWeight, 75)
         assertEquals(window3.hWeight, 75)
+    }
+
+    @Test func testSmallSiblingsKeepRelativeSizes() async {
+        var window1: Window!
+        var window2: Window!
+        var window3: Window!
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 20)
+            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 60)
+            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 20)
+        }
+        _ = window1.focusWindow()
+
+        await parseCommand("cycle-size 80%").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        // Taking (80 - 20) / 2 = 30 from each sibling would make the size of window3 negative
+        #expect(abs(window1.hWeight - 80) < 0.001)
+        #expect(abs(window2.hWeight - 15) < 0.001)
+        #expect(abs(window3.hWeight - 5) < 0.001)
+    }
+
+    @Test func testTombstonesAreIgnored() async {
+        var window1: Window!
+        var window2: Window!
+        var closed: Window!
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 50)
+            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 50)
+            closed = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 100)
+        }
+        closed.lifeStatus = .invisible
+        _ = window1.focusWindow()
+
+        await parseCommand("cycle-size 50% 75%").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(window1.hWeight, 75)
+        assertEquals(window2.hWeight, 25)
+        assertEquals(closed.hWeight, 100)
     }
 
     @Test func testAxisHeight_climbsToVerticalAncestor() async {
@@ -123,7 +159,7 @@ struct CycleSizeCommandTest {
         _ = window1.focusWindow()
 
         await parseCommand("cycle-size --axis height 25% 75%").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        // 50% isn't requested, so the first size is applied. 25% of 200 = 50. diff = -50, childDiff = -50
+        // 50% isn't requested, so the first size is applied. 25% of 200 = 50. The sibling gets the rest
         assertEquals(window1.vWeight, 50)
         assertEquals(window2.vWeight, 150)
     }
@@ -144,7 +180,7 @@ struct CycleSizeCommandTest {
         _ = inner.focusWindow()
 
         await parseCommand("cycle-size --axis smart-opposite 25% 75%").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        // 50% isn't requested, so the first size is applied. 25% of 200 = 50. diff = -50, childDiff = -50
+        // 50% isn't requested, so the first size is applied. 25% of 200 = 50. The sibling gets the rest
         assertEquals(verticalContainer.hWeight, 50)
         assertEquals(sibling.hWeight, 150)
     }

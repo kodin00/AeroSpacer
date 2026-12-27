@@ -26,8 +26,7 @@ rounds it to the nearest whole percent, and looks it up among the `<size>` argum
 The first `<size>` follows the last one
 * Otherwise, the window is resized to the first `<size>`
 
-Just like `aerospace resize`, the command compensates the size change on the sibling nodes,
-so the parent container preserves its size.
+The parent container preserves its size. The sibling nodes share the remaining space and keep their relative sizes.
 
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]
