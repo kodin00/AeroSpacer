@@ -38,11 +38,14 @@ func runHeavyCompleteRefreshSession(
             if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }
             updateFocusCache(nativeFocused)
 
-            if shouldLayoutWorkspaces && optimisticallyPreLayoutWorkspaces { try await layoutWorkspaces() }
+            if shouldLayoutWorkspaces && optimisticallyPreLayoutWorkspaces {
+                reconcileMonitors() // Otherwise, layoutWorkspaces may rearrange monitors and hide the focused workspace
+                try await layoutWorkspaces()
+            }
 
             await refreshModel_nonCancellable()
             try await refresh()
-            gcMonitors()
+            reconcileMonitors()
 
             updateTrayText()
             SecureInputPanel.shared.refresh()
@@ -109,12 +112,24 @@ func refreshModel_nonCancellable() async {
     if refreshSessionEvent?.isFocusFollowsMouse == true {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
-        gcMonitors() // Must go first. Light sessions and refresh() must not see stale monitors
+        reconcileMonitors() // Must go first. Light sessions and refresh() must not see stale monitors
         Workspace.garbageCollectUnusedWorkspaces()
-        Workspace.forceAssignWorkspaces()
         checkOnMonitorsChanged()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
+    }
+}
+
+/// Picks up monitor changes. If it hides the focused workspace (its monitor disconnected, or workspace-to-monitor-force-assignment
+/// resolves to another monitor now), the workspace is made visible on its new monitor
+@MainActor
+private func reconcileMonitors() {
+    let focusedWorkspace = globalFocus.workspace
+    let wasVisible = focusedWorkspace.isVisible
+    gcMonitors()
+    Workspace.forceAssignWorkspaces()
+    if wasVisible && !focusedWorkspace.isVisible {
+        _ = focusedWorkspace.workspaceMonitorInfo.setVisibleWorkspace(focusedWorkspace)
     }
 }
 
