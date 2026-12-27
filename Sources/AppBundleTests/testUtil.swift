@@ -82,6 +82,14 @@ func setUpWorkspacesForTests() {
 @MainActor
 @discardableResult
 func setUpMonitorsForTests(_ rects: [Rect]) -> [MonitorInfo] {
+    simulateMonitorsChange(rects)
+    gcMonitors()
+    return monitorInfosForTests
+}
+
+/// Same as setUpMonitorsForTests, but AeroSpace doesn't know about the change until it looks at the monitors
+@MainActor
+func simulateMonitorsChange(_ rects: [Rect]) {
     check(rects.count(where: { $0.topLeftCorner == .zero }) == 1, "Exactly one (main) monitor must be at (0, 0). rects: \(rects)")
     monitorInfosForTests = rects.enumerated().map { (index, rect) in
         MonitorInfoImpl(
@@ -92,8 +100,6 @@ func setUpMonitorsForTests(_ rects: [Rect]) -> [MonitorInfo] {
             isMain: rect.topLeftCorner == .zero,
         )
     }
-    gcMonitors()
-    return monitorInfosForTests
 }
 
 extension ParsedCmd {
