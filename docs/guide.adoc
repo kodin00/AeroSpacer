@@ -402,7 +402,7 @@ Window detection rules and restored window positions still take precedence.
 
 The following actions place the window in the same way as a newly opened window:
 
-* Moving a tiled window to another workspace or monitor (`move-node-to-workspace`, `move-node-to-monitor`)
+* Moving a tiled window to another workspace or monitor (`move-node-to-workspace`, `move-node-to-monitor` without `--parent`)
 * Making a floating window tiling (`layout tiling`)
 * Unminimizing a window or unhiding its app
 
