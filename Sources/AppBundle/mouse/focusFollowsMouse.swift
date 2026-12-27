@@ -40,8 +40,7 @@ import Common
 @MainActor
 func windowToFocusOnHover(_ hit: AxHitTestResult, _ location: Point, _ workspace: Workspace) async throws -> Window? {
     switch hit {
-        case .window(let nativeWindowId, let pid):
-            try await managedWindowUnderMouse(Window.get(byNativeId: nativeWindowId, pid: pid), location, workspace)
+        case .window: try await managedWindowUnderMouse(hit.managedWindow, location, workspace)
         case .noWindow: nil
         case .failed: try await findWindowByLayout(location, workspace)
     }
