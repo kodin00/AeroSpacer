@@ -376,6 +376,9 @@ The tree structure can be changed with three commands:
 . xref:commands.adoc#join-with[join-with]
 . xref:commands.adoc#split[split] (it's for compatibility with i3. Please prefer `join-with` over `split`)
 
+New windows are inserted into the tree right after the most recently used window.
+Set `default-windows-insertion-point = 'before-the-mru-window'` to insert them right before it.
+
 [#layouts]
 === Layouts
 
