@@ -1,4 +1,4 @@
-# Build dependencies. Install them with `mise install` (https://mise.jdx.dev)
+# Build dependencies. Install them with `mise install --locked` (https://mise.jdx.dev)
 # Checksums are pinned in mise.lock. Run `mise lock` after changing versions
 
 [settings]
