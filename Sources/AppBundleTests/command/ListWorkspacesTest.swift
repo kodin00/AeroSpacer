@@ -134,4 +134,20 @@ struct ListWorkspacesTest {
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, [expected])
     }
+
+    @Test func testParseAllVar() {
+        assertNil(parseCommand("list-workspaces --all --format '%{all}' --json").errorOrNil)
+        assertNil(parseCommand("list-workspaces --all --format ' %{all} ' --json").errorOrNil)
+        assertEquals(parseCommand("list-workspaces --all --format '%{all}'").errorOrNil, "%{all} interpolation variable is only allowed when --json is used")
+        assertEquals(parseCommand("list-workspaces --all --format '%{all} %{workspace}' --json").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+        assertEquals(parseCommand("list-workspaces --all --format '%{workspace} %{all}'").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+        assertEquals(parseCommand("list-workspaces --all --format 'foo %{all}'").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+    }
+
+    @Test func testRunAllVar() async throws {
+        let result = await parseCommand("list-workspaces --all --format '%{all}' --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        let expected = FormatVar.WorkspaceFormatVar.allCases.map(\.rawValue) + FormatVar.MonitorFormatVar.allCases.map(\.rawValue)
+        assertEquals(try jsonKeys(result.stdout), expected.toSet())
+    }
 }
