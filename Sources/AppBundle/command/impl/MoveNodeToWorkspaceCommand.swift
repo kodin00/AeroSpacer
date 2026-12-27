@@ -76,6 +76,10 @@ func moveWindowToWorkspace(
         // With --parent, the window is always a tiling window, so its parent container goes to the root tiling container
         node.bind(to: targetWorkspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
     }
+    if config.enableAutoTiling && !targetWorkspace.isVisible {
+        // The rect from the old workspace must not affect how the tile is split before its next layout
+        window.lastAppliedLayoutPhysicalRect = nil
+    }
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }
 
