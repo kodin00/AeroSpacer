@@ -17,6 +17,7 @@ struct MoveNodeToWorkspaceCommandTest {
         testParseSingleCommandSucc("move-node-to-workspace --root next", MoveNodeToWorkspaceCmdArgs(target: .relative(.next)).with(\.root, true))
         testParseSingleCommandSucc("move-node-to-workspace --parent next", MoveNodeToWorkspaceCmdArgs(target: .relative(.next)).with(\.parent, true))
         testParseSingleCommandSucc("move-node-to-workspace --parent foo", MoveNodeToWorkspaceCmdArgs(workspace: "foo").with(\.parent, true))
+        assertNotNil(parseCommand("move-node-to-workspace --root --parent foo").errorOrNil)
     }
 
     @Test func testParseDoubleDash() {

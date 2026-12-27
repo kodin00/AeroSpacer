@@ -843,6 +843,89 @@ struct MoveCommandTest {
         assertEquals(root.layoutDescription, .h_tiles([.window(1), .window(2)]))
     }
 
+    @Test func testMoveParent_skipsClosedSiblings() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                TestWindow.new(id: 2, parent: $0)
+            }
+            TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
+            TestWindow.new(id: 4, parent: $0)
+        }
+
+        await parseCommand("move --parent right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(
+            root.layoutDescription,
+            .h_tiles([.window(3), .window(4), .v_tiles([.window(1), .window(2)])]),
+        )
+    }
+
+    @Test func testMoveParent_movesTheParentOfMustBeFlattenedContainer() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
+                    assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+                    TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
+                    $0.lifeStatus = .mustBeFlattened
+                }
+                TestWindow.new(id: 4, parent: $0)
+            }
+        }
+
+        await parseCommand("move --parent left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(
+            root.layoutDescription,
+            .h_tiles([
+                .v_tiles([.h_tiles([.window(2), .window(3)]), .window(4)]),
+                .window(1),
+            ]),
+        )
+    }
+
+    @Test func testMoveParent_failsIfOnlyMustBeFlattenedContainerIsBelowRoot() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+                TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
+                $0.lifeStatus = .mustBeFlattened
+            }
+        }
+
+        let result = await parseCommand("move --parent left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(result.stderr, ["Can't move the parent container of window 2: it's the root container of the workspace"])
+        assertEquals(root.layoutDescription, .h_tiles([.window(1), .v_tiles([.window(2), .window(3)])]))
+    }
+
+    @Test func testMoveParent_allMonitorsOuterFrame_movesToNextMonitor() async {
+        let monitors = setUpMonitorsForTests([
+            Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080),
+            Rect(topLeftX: 1920, topLeftY: 0, width: 1920, height: 1080),
+        ])
+        let workspaceA = Workspace.getOrCreate(byName: "a")
+        workspaceA.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+                TestWindow.new(id: 3, parent: $0)
+            }
+        }
+        let workspaceB = Workspace.getOrCreate(byName: "b").apply {
+            TestWindow.new(id: 4, parent: $0.rootTilingContainer)
+        }
+        assertTrue(monitors[1].setVisibleWorkspace(workspaceB))
+
+        await parseCommand("move --parent --boundaries all-monitors-outer-frame right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(workspaceA.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
+        assertEquals(
+            workspaceB.rootTilingContainer.layoutDescription,
+            .h_tiles([.v_tiles([.window(2), .window(3)]), .window(4)]),
+        )
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+    }
+
     @Test func testMoveParent_failsForFloatingWindow() async {
         let workspace = Workspace.getOrCreate(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
