@@ -44,7 +44,7 @@ add-mise-tools-to-bin() {
         exit 1
     fi
     if ! "$mise" where swift &> /dev/null; then
-        echo "ERROR: Build dependencies are not installed. Run: mise trust && mise install" > /dev/stderr
+        echo "ERROR: Build dependencies are not installed. Run: mise trust && mise install --locked" > /dev/stderr
         exit 1
     fi
     add-mise-tool-to-bin swift

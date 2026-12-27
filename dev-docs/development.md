@@ -15,7 +15,7 @@ If you struggle to build AeroSpace locally, you can also refer to [builds in Git
 
 1.  Install Xcode from App Store https://apps.apple.com/us/app/xcode/id497799835
 2.  Install [mise](https://mise.jdx.dev) and [activate it in your shell](https://mise.jdx.dev/getting-started.html). `brew install mise`
-    -   Run `mise trust && mise install` in the root of the repo.
+    -   Run `mise trust && mise install --locked` in the root of the repo.
         It installs the Swift toolchain, bash 5, and the linters. Versions are pinned in `mise.toml` and `.swift-version`
     -   If you don't want to activate mise in your shell, run the scripts through mise: `mise exec -- ./build-debug.sh`
 3.  If you want to build shell completion, install rust, bash and fish
