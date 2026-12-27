@@ -796,6 +796,29 @@ struct ConfigTest {
         assertEquals(result.config.keyMapping.resolve()["mymod"], .modifiers([.control, .option]))
     }
 
+    @Test func testModifierAliasIsNotAKey() {
+        let result = parseConfig(
+            """
+            key-mapping.preset = 'dvorak'
+            [key-mapping.key-notation-to-key-code]
+                mymod = 'ctrl-alt'
+                h = 'ctrl-cmd'
+
+            [mode.main.binding]
+                h-j = 'focus down'
+                shift-mymod = 'focus left'
+                alt-h = 'focus right'
+            """,
+        )
+        // 'alt-h' must not silently fall back to the qwerty 'h'
+        assertEquals(result.strErrors, [
+            "[ERROR] mode.main.binding.alt-h: Can't parse the key in 'alt-h' binding",
+            "[ERROR] mode.main.binding.shift-mymod: Can't parse the key in 'shift-mymod' binding",
+        ])
+        let binding = HotkeyBinding([.control, .command], .c, .cmd(FocusCommand.new(direction: .down)))
+        assertEquals(result.config.modes[mainModeId]?.bindings, [binding.descriptionWithKeyCode: binding])
+    }
+
     @Test func testKeyValidationInvalidCombinations() {
         let result = parseConfig(
             """

@@ -128,22 +128,14 @@ func parseBindings(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout 
 func parseBinding(_ raw: String, _ backtrace: ConfigBacktrace, _ mapping: [String: KeyOrModifier]) -> ResOrConfigParseDiagnostic<(NSEvent.ModifierFlags, Key)> {
     let rawKeys = raw.split(separator: "-")
     let modifiers: ResOrConfigParseDiagnostic<NSEvent.ModifierFlags> = rawKeys.dropLast()
-        .mapAllOrFailure { modifierSlice in
-            let modifier = String(modifierSlice)
-            if case .modifiers(let flags) = mapping[modifier] {
-                return .success(flags)
-            }
-            return modifiersMap[modifier].toResult(.init(backtrace, "Can't parse modifiers in '\(raw)' binding"))
+        .mapAllOrFailure {
+            let modifier = String($0)
+            let alias: NSEvent.ModifierFlags? = if case .modifiers(let flags) = mapping[modifier] { flags } else { nil }
+            return (alias ?? modifiersMap[modifier]).toResult(.init(backtrace, "Can't parse modifiers in '\(raw)' binding"))
         }
         .map { NSEvent.ModifierFlags($0) }
     let key: ResOrConfigParseDiagnostic<Key> = rawKeys.last
-        .flatMap { keySlice in
-            let key = String(keySlice)
-            if case .key(let mappedKey) = mapping[key] {
-                return mappedKey
-            }
-            return keyNotationToKeyCode[key]
-        }
+        .flatMap { if case .key(let key) = mapping[String($0)] { key } else { nil } }
         .toResult(.init(backtrace, "Can't parse the key in '\(raw)' binding"))
     return modifiers.flatMap { modifiers -> ResOrConfigParseDiagnostic<(NSEvent.ModifierFlags, Key)> in
         key.flatMap { key -> ResOrConfigParseDiagnostic<(NSEvent.ModifierFlags, Key)> in
