@@ -550,12 +550,19 @@ h_tiles
   skeleton (left to right, top to bottom). The numbers just name the slots: slot `1` is the master
 - `others` swallows all the windows that aren't assigned to placeholder slots. It must appear exactly once, so no window
   is lost after normalization
-- `@0.6` is an optional relative weight of a container, a placeholder slot or `others`
+- `@0.6` is an optional weight of a container, a placeholder slot or `others`. It's a share of the parent container.
+  Siblings without a weight split the rest equally. The windows of `others` share its weight
 
 Unfilled placeholders are collapsed. Containers with a single child are flattened, the same way as with
 <<normalization,`enable-normalization-flatten-containers`>>. A workspace with a declared layout is not affected by
 `enable-normalization-opposite-orientation-for-nested-containers` — the skeleton is the explicit source of truth.
 Accordion workspaces are left untouched.
+
+Manual changes of the container structure are undone on such workspaces: xref:commands.adoc#join-with[join-with],
+xref:commands.adoc#split[split], and changing the orientation or the layout of nested containers have no lasting effect.
+<<auto-tiling,Automatic tiling>> is ignored too. You can still reorder windows (`move`, `swap`,
+xref:commands.adoc#promote[promote]) and resize them. The sizes are reset to the declared ones when AeroSpace has to
+rebuild the structure, for example when the monitor changes.
 
 Examples:
 
@@ -589,15 +596,14 @@ h_tiles
 '''
 ----
 
-For one-line layouts there is a shorthand with brackets. The two declarations below are equivalent:
+For one-line layouts there is a shorthand with brackets:
 
 [source,toml]
 ----
 [workspace-layout]
-'1' = 'h_tiles[1@0.55, v_tiles[others]]'
+'1' = 'h_tiles[1@0.55, v_tiles[others]]' # The same as the first example above
 '2' = 'h_tiles[others]' # i3-like columns: all windows side by side
 ----
-
 
 [#floating-windows]
 === Floating windows
