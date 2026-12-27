@@ -51,8 +51,10 @@ window-detected:: Fired when a new window is detected. Includes `windowId`, `wor
 binding-triggered:: Fired when a keyboard binding is triggered. Includes `binding`, `mode`.
 
 monitor-changed:: Fired when the list of monitors (or their names) changes, after AeroSpace has applied `workspace-to-monitor-force-assignment`. Includes `monitors`: the list of all monitors (`monitorId`, `monitorName`).
+Only the ordered list of monitor names is compared. Resolution changes, or swapping two monitors with the same name, don't fire the event.
 
-config-reloaded:: Fired after `reload-config` (excluding `--dry-run`), the config auto-reload, or the "Reload config" menu item. Includes `ok`: `false` if the config contained errors.
+config-reloaded:: Fired after `reload-config` (excluding `--dry-run`), the config auto-reload, or the "Reload config" menu item. Includes `ok`: `false` if the config contained errors, or warnings when `--warnings-as-errors` is passed.
+`ok` mirrors the exit code of `reload-config`. AeroSpace still applies the valid part of the config, unless the config can't be read or parsed as TOML.
 
 // =========================================================== Output Format
 include::util/conditional-output-format-header.adoc[]
