@@ -36,14 +36,51 @@ struct MoveCommand: Command {
                 } else {
                     return moveOut(tilingWindow: currentWindow, direction: direction, io, args, env)
                 }
-            case .floatingWindowsContainer: // floating window
-                return .fail(io.err("moving floating windows isn't yet supported")) // todo
+            case .floatingWindowsContainer:
+                return await moveFloatingWindow_nonCancellable(currentWindow, direction, args, io)
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
                 return .fail(io.err(moveOutMacosUnconventionalWindow))
             case .macosPopupWindowsContainer:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }
+}
+
+@MainActor private func moveFloatingWindow_nonCancellable(
+    _ window: Window,
+    _ direction: CardinalDirection,
+    _ args: MoveCmdArgs,
+    _ io: CmdIo,
+) async -> BinaryExitCode {
+    guard let rect = try? await window.getAxRect(.nonCancellable) else {
+        return .fail(io.err("Can't get the position of floating window \(window.windowId)"))
+    }
+    // Windows of invisible workspaces are hidden in the corner of the screen. Moving them would drag them on screen
+    if window.isHiddenInCorner || window.nodeWorkspace?.isVisible != true {
+        return .fail(io.err("Can't move floating window \(window.windowId), because its workspace is invisible"))
+    }
+    guard let monitor = window.nodeMonitorInfo else { return .fail(io.err(windowIsntPartOfTree(window))) }
+    let step = args.floatingPixels.map { CGFloat($0) } ?? monitor.rect.getDimension(direction.orientation) * 0.1
+    let bounds = monitor.visibleRect
+    let topLeft = switch direction.orientation {
+        case .h: Point(
+                x: moveCoordinate(rect.minX, by: step, isPositive: direction.isPositive, min: bounds.minX, max: bounds.maxX - rect.width),
+                y: rect.minY,
+            )
+        case .v: Point(
+                x: rect.minX,
+                y: moveCoordinate(rect.minY, by: step, isPositive: direction.isPositive, min: bounds.minY, max: bounds.maxY - rect.height),
+            )
+    }
+    window.setAxFrame(topLeft, nil)
+    return .succ
+}
+
+/// Stops at the bounds. If the coordinate is already out of bounds then it never moves in the opposite direction
+private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bool, min lower: CGFloat, max upper: CGFloat) -> CGFloat {
+    isPositive
+        ? min(current + step, max(current, upper))
+        : max(current - step, min(current, lower))
 }
 
 @MainActor private func hitWorkspaceBoundaries(

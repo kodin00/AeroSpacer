@@ -12,6 +12,90 @@ struct MoveCommandTest {
         assertNil(parseCommand("move --fail-if-macos-native-fullscreen --window-id 1 right").errorOrNil)
         assertNil(parseCommand("move --fail-if-macos-native-fullscreen --window-id=1 right").errorOrNil)
         assertEquals(parseCommand("move --window-id=foo right").errorOrNil, "ERROR: Failed to parse 'foo' CLI argument: Can't convert 'foo' to window ID")
+        assertNil(parseCommand("move --floating-pixels 25 down").errorOrNil)
+        assertNotNil(parseCommand("move --floating-pixels -1 down").errorOrNil)
+        assertNotNil(parseCommand("move --floating-pixels nope down").errorOrNil)
+    }
+
+    @Test func testMoveFloatingWindowByPixels() async throws {
+        let window = TestWindow.new(
+            id: 1,
+            parent: Workspace.getOrCreate(byName: name).floatingWindowsContainer,
+            rect: Rect(topLeftX: 100, topLeftY: 200, width: 300, height: 400),
+        )
+        assertTrue(window.focusWindow())
+
+        for command in ["left", "up", "right", "down"] {
+            let result = await parseCommand("move --floating-pixels 25 \(command)").cmdOrDie.run(.defaultEnv, .emptyStdin)
+            assertEquals(result.exitCode.rawValue, 0)
+        }
+
+        let rect = try await window.getAxRect(.nonCancellable).orDie()
+        assertEquals(rect.topLeftX, 100)
+        assertEquals(rect.topLeftY, 200)
+        assertEquals(rect.width, 300)
+        assertEquals(rect.height, 400)
+    }
+
+    @Test func testMoveFloatingWindowDefaultsToTenPercentOfMonitor() async throws {
+        let window = TestWindow.new(
+            id: 1,
+            parent: Workspace.getOrCreate(byName: name).floatingWindowsContainer,
+            rect: Rect(topLeftX: 100, topLeftY: 200, width: 300, height: 400),
+        )
+        assertTrue(window.focusWindow())
+
+        let rightResult = await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        let downResult = await parseCommand("move down").cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        assertEquals(rightResult.exitCode.rawValue, 0)
+        assertEquals(downResult.exitCode.rawValue, 0)
+        let rect = try await window.getAxRect(.nonCancellable).orDie()
+        assertEquals(rect.topLeftX, 292)
+        assertEquals(rect.topLeftY, 308)
+    }
+
+    @Test func testMoveFloatingWindow_stopsAtMonitorEdge() async throws {
+        let window = TestWindow.new(
+            id: 1,
+            parent: Workspace.getOrCreate(byName: name).floatingWindowsContainer,
+            rect: Rect(topLeftX: 1600, topLeftY: 10, width: 300, height: 400),
+        )
+        assertTrue(window.focusWindow())
+
+        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        await parseCommand("move up").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        let rect = try await window.getAxRect(.nonCancellable).orDie()
+        assertEquals(rect.topLeftX, 1920 - 300)
+        assertEquals(rect.topLeftY, 0)
+    }
+
+    @Test func testMoveFloatingWindow_neverMovesInOppositeDirection() async throws {
+        let window = TestWindow.new(
+            id: 1,
+            parent: Workspace.getOrCreate(byName: name).floatingWindowsContainer,
+            rect: Rect(topLeftX: 1800, topLeftY: 10, width: 300, height: 400), // Partially off screen
+        )
+        assertTrue(window.focusWindow())
+
+        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(try await window.getAxRect(.nonCancellable)?.topLeftX, 1800)
+        await parseCommand("move --floating-pixels 50 left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(try await window.getAxRect(.nonCancellable)?.topLeftX, 1750)
+    }
+
+    @Test func testMoveFloatingWindow_invisibleWorkspace_fails() async throws {
+        let window = TestWindow.new(
+            id: 1,
+            parent: Workspace.getOrCreate(byName: "invisible").floatingWindowsContainer,
+            rect: Rect(topLeftX: 100, topLeftY: 200, width: 300, height: 400),
+        )
+        assertTrue(Workspace.getOrCreate(byName: name).focusWorkspace())
+
+        let result = await parseCommand("move --window-id 1 right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(result.stderr, ["Can't move floating window 1, because its workspace is invisible"])
+        assertEquals(try await window.getAxRect(.nonCancellable)?.topLeftX, 100)
     }
 
     @Test func testFailIfFullscreen() async {

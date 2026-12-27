@@ -51,6 +51,8 @@ final class TestWindow: Window, CustomStringConvertible {
         )
     }
 
+    override var isHiddenInCorner: Bool { false }
+
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
 }
 
