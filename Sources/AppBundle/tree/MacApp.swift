@@ -219,6 +219,8 @@ final class MacApp: AbstractApp {
         MacApp.focusJob = withWindowAsync(windowId, .cancellable) { window, job in
             // Skip destroyed windows (e.g. closed via Cmd-W before refresh GC removes them).
             if case .res(nil) = window.containingNativeWindowId() { return }
+            // Don't bring the window back if it has just been minimized. The model doesn't know about it yet
+            if window.getIndividual(Ax.minimizedAttr).valueOrNil() == true { return }
             // Target app is already frontmost, so omit activateApp() to avoid triggering another
             // LaunchServices SETFRONT activation cycle that could restore its old key window again.
             try performPublicNativeFocus(
