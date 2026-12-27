@@ -17,6 +17,7 @@ final class MacApp: AbstractApp {
     @MainActor private var nativeTabs = NativeTabTracker()
     @MainActor private var untrackedWindowIds: Set<UInt32> = []
     @MainActor private var refreshWip: AwaitableOneTimeBroadcastLatch? = nil
+    @MainActor private var tabGroupsBeingClosed: Set<OpaqueWindowId> = []
     private var windowsCount = 0
     var lastFocusedNativeWindowOpaqueId: OpaqueWindowId? = nil
     private var thread: Thread?
@@ -147,6 +148,51 @@ final class MacApp: AbstractApp {
             if AXUIElementPerformAction(closeButton.cast, kAXPressAction as CFString) == .success {
                 windows.threadGuarded.removeValue(forKey: nativeWindowId)
             }
+        }
+    }
+
+    /// - Returns: nil if the window doesn't have native tabs. false if some tabs are still open
+    @MainActor func closeTabGroup(_ windowId: OpaqueWindowId) async -> Bool? {
+        if !experimentalNativeTabs || serverArgs.isReadOnly { return nil }
+        guard let frontmostTab = nativeWindowId(of: windowId) else { return nil }
+        if tabGroupsBeingClosed.contains(windowId) { return false }
+        // Don't rely on NativeTabTracker. It doesn't know about tabs that were opened in background
+        let tabCount = try? await withWindow(windowId, .nonCancellable) { window, job in
+            try findTabBar(of: window, job).valueOrNil()?.1
+        }
+        guard let tabCount else { return nil }
+
+        tabGroupsBeingClosed.insert(windowId)
+        defer { tabGroupsBeingClosed.remove(windowId) }
+        setFrameJobs.removeValue(forKey: windowId)?.cancel()
+        var lastTab = frontmostTab
+        let isClosed = await AppBundle::closeTabGroup(frontmostTab: frontmostTab, tabCount: tabCount, TabGroupAx(
+            getListedWindowIds: { [self] in
+                try? await thread?.runInLoop(.nonCancellable) { [axApp] _ in
+                    axApp.threadGuarded.getIndividual(Ax.windowsAttr).valueOrNil()?.map(\.windowId).toSet()
+                }
+            },
+            getRect: { [self] in await withListedWindow($0) { AppBundle::getAxRect(window: $0) } },
+            pressCloseButton: { [self] in
+                lastTab = $0
+                return await withListedWindow($0) { window in
+                    window.getIndividual(Ax.closeButtonAttr).valueOrNil()
+                        .map { AXUIElementPerformAction($0.cast, kAXPressAction as CFString) == .success }
+                } == true
+            },
+            sleep: { await Task.startUnstructured { try? await Task.sleep(for: .milliseconds(25)) }.value },
+        ))
+        if isClosed { // Otherwise, a new window of the app might be mistaken for a survived tab
+            nativeTabs.forgetWindow(lastTab)
+            if let nativeWindowId = nativeWindowId(of: windowId) { nativeTabs.forgetWindow(nativeWindowId) }
+        }
+        return isClosed
+    }
+
+    /// Compared to withWindow, the window might be not registered yet
+    private func withListedWindow<T>(_ nativeWindowId: UInt32, _ body: @Sendable @escaping (AXUIElement) -> T?) async -> T? {
+        try? await thread?.runInLoop(.nonCancellable) { [axApp] _ in
+            axApp.threadGuarded.getIndividual(Ax.windowsAttr).valueOrNil()?.first { $0.windowId == nativeWindowId }.flatMap { body($0.ax) }
         }
     }
 
