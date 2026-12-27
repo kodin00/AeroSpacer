@@ -20,12 +20,19 @@ extension TilingContainer {
     @MainActor fileprivate func unbindEmptyAndFlattenContainersRecursive() {
         if isRootContainer { // Special logic for root node to keep it always bound
             if let child = children.singleOrNil() as? TilingContainer, config.enableNormalizationFlattenContainers {
+                // Binding marks the bound node as the most recent one. Remember the MRU order to restore it afterwards
+                let mruBefore = parent?.mostRecentWindowRecursive
+                let grandChildrenByMru = Array(child._mruChildren)
                 child.unbindFromParent()
                 for grandChild in child.children {
                     let data = grandChild.unbindFromParent()
                     grandChild.bind(to: self, adaptiveWeight: data.adaptiveWeight, index: INDEX_BIND_LAST)
                 }
                 self.copyFrom(child)
+                for grandChild in grandChildrenByMru.reversed() {
+                    grandChild.markAsMostRecentChild()
+                }
+                mruBefore?.markAsMostRecentChild()
             }
             for child in children {
                 (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()

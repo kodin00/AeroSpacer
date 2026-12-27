@@ -147,6 +147,29 @@ struct TreeNodeTest {
         #expect(workspace.rootTilingContainer.children.singleOrNil() is TestWindow)
     }
 
+    @Test func testNormalizeContainers_flattenRootPreservesMru() {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        var window1: Window!
+        var window2: Window!
+        workspace.rootTilingContainer.apply {
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                window1 = TestWindow.new(id: 1, parent: $0)
+                window2 = TestWindow.new(id: 2, parent: $0)
+                TestWindow.new(id: 3, parent: $0)
+            }
+        }
+        let floating = TestWindow.new(id: 4, parent: workspace.floatingWindowsContainer)
+        window2.markAsMostRecentChild()
+        window1.markAsMostRecentChild()
+        floating.markAsMostRecentChild()
+
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([.window(1), .window(2), .window(3)]))
+        assertEquals(workspace.mostRecentWindowRecursive?.windowId, 4)
+        assertEquals(workspace.rootTilingContainer._mruChildren.map { ($0 as? Window)?.windowId }, [1, 2, 3])
+    }
+
     @Test func testMostRecentWindowRecursive_skipsEmptyFloatingContainer() {
         let workspace = Workspace.getOrCreate(byName: name)
         var window2: Window!
