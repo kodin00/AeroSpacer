@@ -11,9 +11,7 @@ struct MonitorGeometryTest {
     @Test func testGeometryRefreshesWhenDisplaySizeChangesAtSameOrigin() {
         let workspace = globalFocus.workspace
         let monitor = workspace.nodeMonitorInfo.orDie().toMonitorOrRearrangeMonitors()
-        let resizedMonitor = ResizedMonitorInfo(
-            rect: Rect(topLeftX: 0, topLeftY: 0, width: 1728, height: 1117),
-        )
+        let resizedMonitor = testMonitorInfo(Rect(topLeftX: 0, topLeftY: 0, width: 1728, height: 1117))
         defer { gcMonitors() }
 
         gcMonitors([resizedMonitor])
@@ -32,7 +30,7 @@ struct MonitorGeometryTest {
 
         assertTrue(workspace.nodeMonitorInfo.orDie().toMonitorOrRearrangeMonitors() === monitor)
         assertEquals(workspace.workspaceMonitorInfo.rect.width, 1920)
-        let unknownMonitor = ResizedMonitorInfo(rect: Rect(topLeftX: 3000, topLeftY: 0, width: 1728, height: 1117))
+        let unknownMonitor = testMonitorInfo(Rect(topLeftX: 3000, topLeftY: 0, width: 1728, height: 1117))
         assertTrue(unknownMonitor.toMonitorOrRearrangeMonitors() === monitor)
     }
 
@@ -41,8 +39,8 @@ struct MonitorGeometryTest {
         defer { gcMonitors() }
 
         gcMonitors([
-            ResizedMonitorInfo(rect: Rect(topLeftX: 0, topLeftY: 0, width: 1728, height: 1117)),
-            ResizedMonitorInfo(rect: Rect(topLeftX: 0, topLeftY: 0, width: 3000, height: 1200)),
+            testMonitorInfo(Rect(topLeftX: 0, topLeftY: 0, width: 1728, height: 1117)),
+            testMonitorInfo(Rect(topLeftX: 0, topLeftY: 0, width: 3000, height: 1200)),
         ])
 
         assertEquals(Monitor.all.count, 1)
@@ -53,7 +51,7 @@ struct MonitorGeometryTest {
     @Test func testVisibleWorkspace_staleMonitor_degradesToClosestMonitor() {
         let visibleWorkspace = mainMonitorInfo.visibleWorkspace
         for (x, y) in [(2000, 0), (-1920, 0), (0, -1080), (1, 1)] as [(CGFloat, CGFloat)] {
-            let staleMonitor = ResizedMonitorInfo(rect: Rect(topLeftX: x, topLeftY: y, width: 1920, height: 1080))
+            let staleMonitor = testMonitorInfo(Rect(topLeftX: x, topLeftY: y, width: 1920, height: 1080))
             assertEquals(staleMonitor.visibleWorkspace, visibleWorkspace)
             // Repeated lookups are stable, and the stale monitor is never registered as a new monitor
             assertEquals(staleMonitor.visibleWorkspace, visibleWorkspace)
@@ -63,12 +61,6 @@ struct MonitorGeometryTest {
     }
 }
 
-private struct ResizedMonitorInfo: MonitorInfo {
-    let monitorAppKitNsScreenScreensId = 1
-    let name = "Test Monitor"
-    let rect: Rect
-    var visibleRect: Rect { rect }
-    var width: CGFloat { rect.width }
-    var height: CGFloat { rect.height }
-    let isMain = true
+private func testMonitorInfo(_ rect: Rect) -> MonitorInfo {
+    MonitorInfoImpl(monitorAppKitNsScreenScreensId: 1, name: "Test Monitor", rect: rect, visibleRect: rect, isMain: true)
 }
