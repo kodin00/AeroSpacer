@@ -112,6 +112,8 @@ private let holdKeyCandidates: NSEvent.ModifierFlags = [.command, .control, .opt
         cycle = active
         isMultiStepCycle = true
     } else {
+        // The window that got focused at startup isn't recorded yet, because it isn't reported as a focus change
+        if let focused = globalFocus.windowOrNil { windowMru.pushOrRaise(focused.windowId) }
         var order = mruOrderedWindows(workspace).map(\.windowId)
         if let current = target.windowOrNil?.windowId {
             order.removeAll { $0 == current }

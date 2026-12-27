@@ -190,6 +190,16 @@ struct FocusMruCommandTest {
         assertEquals(focusedId, 2)
     }
 
+    @Test func testWindowFocusedAtStartupIsRemembered() async {
+        let (_, _, w3) = threeWindows()
+        assertTrue(w3.focusWindow()) // Focused, but not recorded in the history
+
+        await runMru("focus mru-next")
+        assertEquals(focusedId, 1)
+        await runMru("focus mru-next")
+        assertEquals(focusedId, 3) // Not 2
+    }
+
     @Test func testSingleWindowIsNoop() async {
         let w1 = TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         focusAndRecord(w1)
