@@ -129,6 +129,21 @@ struct MacosFullscreenPlaceholderTest {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
     }
 
+    @Test func testExitFullscreen_windowIsClosedInTheMeantime() async throws {
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+        }
+        let window = workspace.allLeafWindowsRecursive[1]
+        try await setMacosFullscreen(window, true, workspace)
+        window.unbindFromParent()
+        try await exitMacOsNativeUnconventionalState(window: window, prevParentKind: .tilingContainer, workspace: workspace, .cancellable)
+        assertEquals(window.isBound, false)
+        try await refresh(workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
+    }
+
     @Test func testRemovePlaceholder_fullscreenWindowIsMovedToAnotherWorkspace() async throws {
         let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {

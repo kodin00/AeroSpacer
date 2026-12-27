@@ -58,6 +58,7 @@ import Common
     workspace: Workspace,
     _ cm: CancellationMode,
 ) async throws {
+    if !window.isBound { return } // The window could have been closed while the callers were awaiting for AX
     window.layoutReason = .standard
     if window.bindInPlaceOfMacosFullscreenPlaceholder(workspace) { return }
     var relayoutResult: ResOrTimeout<Void> = .res(())
