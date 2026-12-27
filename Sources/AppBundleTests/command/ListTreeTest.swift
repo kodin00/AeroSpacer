@@ -1,0 +1,138 @@
+@testable import AppBundle
+import Common
+import Testing
+
+@MainActor
+@Suite(.serializedGlobally)
+struct ListTreeTest {
+    init() { setUpWorkspacesForTests() }
+
+    @Test func testParse() {
+        assertNotNil(parseCommand("list-tree --focused").cmdOrNil)
+        assertNotNil(parseCommand("list-tree --workspace a").cmdOrNil)
+        assertNotNil(parseCommand("list-tree --workspace a --json").cmdOrNil)
+        assertEquals(parseCommand("list-tree").errorOrNil, "Mandatory option is not specified (--focused|--workspace)")
+        assertEquals(
+            parseCommand("list-tree --focused --workspace a").errorOrNil,
+            "ERROR: Conflicting flags: --focused, --workspace",
+        )
+    }
+
+    /// h_tiles(1, v_tiles(2, 3))
+    private func nestedWorkspace() -> Workspace {
+        Workspace.getOrCreate(byName: "a").apply {
+            $0.rootTilingContainer.apply {
+                TestWindow.new(id: 1, parent: $0)
+                TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                    TestWindow.new(id: 2, parent: $0)
+                    TestWindow.new(id: 3, parent: $0)
+                }
+            }
+        }
+    }
+
+    @Test func testRunNested() async {
+        _ = nestedWorkspace()
+        let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, [])
+        assertEquals(result.stdout, [
+            "workspace a",
+            "  h_tiles",
+            "    window 1",
+            "    v_tiles",
+            "      window 2",
+            "      window 3",
+        ])
+    }
+
+    /// Floating windows are not part of the tiling tree
+    @Test func testRunIgnoresFloatingWindows() async {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.floatingWindowsContainer)
+        let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["workspace a", "  h_tiles", "    window 1"])
+    }
+
+    /// Closed and fullscreen windows leave tombstones in the tree
+    @Test func testRunSkipsTombstones() async {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 3, parent: $0).lifeStatus = .invisible
+            }
+        }
+        workspace.normalizeContainers()
+        let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["workspace a", "  h_tiles", "    window 1"])
+    }
+
+    @Test func testRunEmptyWorkspace() async {
+        _ = Workspace.getOrCreate(byName: "a")
+        let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["workspace a", "  h_tiles"])
+    }
+
+    @Test func testRunSeveralWorkspacesAreSorted() async {
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        let result = await parseCommand("list-tree --workspace b a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, [
+            "workspace a",
+            "  h_tiles",
+            "    window 2",
+            "workspace b",
+            "  h_tiles",
+            "    window 1",
+        ])
+    }
+
+    @Test func testRunWorkspacesAreSortedNaturally() async {
+        let result = await parseCommand("list-tree --workspace 10 2").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.stdout, ["workspace 2", "  h_tiles", "workspace 10", "  h_tiles"])
+    }
+
+    @Test func testRunJson() async {
+        _ = nestedWorkspace()
+        let result = await parseCommand("list-tree --workspace a --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["""
+            [
+              {
+                "root" : {
+                  "children" : [
+                    {
+                      "type" : "window",
+                      "window-id" : 1
+                    },
+                    {
+                      "children" : [
+                        {
+                          "type" : "window",
+                          "window-id" : 2
+                        },
+                        {
+                          "type" : "window",
+                          "window-id" : 3
+                        }
+                      ],
+                      "layout" : "v_tiles",
+                      "type" : "tiling-container"
+                    }
+                  ],
+                  "layout" : "h_tiles",
+                  "type" : "tiling-container"
+                },
+                "workspace" : "a"
+              }
+            ]
+            """])
+    }
+}
