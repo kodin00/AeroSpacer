@@ -82,6 +82,7 @@ Possible values: +
 Monitors and workspaces are considered a part of the bigger tree, so windows are ordered by monitor first,
 then by workspace, then by their position in the workspace tree.
 Floating windows are interleaved with tiling windows the same way the `focus` command does it.
+The place of floating windows on invisible workspaces is only approximate, because AeroSpace keeps such windows in the corner of the screen.
 Windows that are not a part of the traversal (macOS-native fullscreen windows, minimized windows, windows of hidden apps,
 popup windows, and floating windows whose position could not be read) are printed after all the other windows.
 They tie with each other on `dfs`, so their relative order is decided by the remaining criteria
