@@ -6,6 +6,7 @@ final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     private let testApp: TestApp
     var isMacosFullscreenForTest = false
+    var isHiddenInCornerForTest = false
 
     @MainActor
     private init(_ id: OpaqueWindowId, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?, _ app: TestApp) {
@@ -61,9 +62,9 @@ final class TestWindow: Window, CustomStringConvertible {
         )
     }
 
-    override var isHiddenInCorner: Bool { false }
-
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
+
+    override var isHiddenInCorner: Bool { isHiddenInCornerForTest }
 }
 
 extension OpaqueWindowId: ExpressibleByIntegerLiteral {
