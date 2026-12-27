@@ -6,7 +6,7 @@ struct ListTreeCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
-        let focus = focus
+        let focus = globalFocus
         let workspaces: [Workspace] = args.focused
             ? [focus.workspace]
             : args.workspaces
@@ -14,7 +14,7 @@ struct ListTreeCommand: Command {
                     switch filter {
                         case .focused: [focus.workspace]
                         case .visible: Workspace.all.filter(\.isVisible)
-                        case .name(let name): [Workspace.get(byName: name.raw)]
+                        case .name(let name): [Workspace.getOrCreate(byName: name.raw)]
                     }
                 }
         let trees = workspaces.toSet().sorted { $0.name < $1.name }
@@ -47,7 +47,7 @@ private struct TreeNodeJson: Encodable {
 
     let type: String
     let layout: String?
-    let windowId: UInt32?
+    let windowId: UInt64?
     let children: [TreeNodeJson]?
 
     enum CodingKeys: String, CodingKey {
@@ -61,7 +61,7 @@ private struct TreeNodeJson: Encodable {
     static func of(_ node: TreeNode) -> TreeNodeJson {
         switch node.tilingTreeNodeCasesOrDie() {
             case .window(let window):
-                TreeNodeJson(type: windowType, layout: nil, windowId: window.windowId, children: nil)
+                TreeNodeJson(type: windowType, layout: nil, windowId: window.windowId.rawId, children: nil)
             case .tilingContainer(let container):
                 TreeNodeJson(
                     type: containerType,
