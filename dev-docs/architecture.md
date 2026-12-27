@@ -97,7 +97,8 @@ The model is a single mutable tree of `TreeNode`s. `getChildParentRelation` in `
 defines which node kinds may be children of which:
 
 - `Monitor` (`Monitor.swift`) is the root of a tree. A monitor has a `WorkspacesContainer`, whose
-  children are `Workspace`s. A workspace is in the container of the monitor it is shown on.
+  children are `Workspace`s. A workspace is in the container of the monitor it is assigned to,
+  invisible workspaces included.
 - A `Workspace` has at most one `TilingContainer` (`rootTilingContainer`), plus at most one of each of
   `FloatingWindowsContainer`, `MacosFullscreenWindowsContainer` and `MacosHiddenAppsWindowsContainer`
   (`shimContainers.swift`). These hold windows in the matching macOS state.
