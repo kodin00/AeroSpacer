@@ -47,6 +47,7 @@ include::./util/window-id-flag-desc.adoc[]
 Instead of the focused window, move the workspace tiling root node (all tiling windows of the workspace together with their layout) to the specified workspace.
 The root node is moved the same way as a tiling window: it becomes the last child of the tiling root node of the target workspace.
 If the target workspace doesn't have tiling windows, xref:guide.adoc#normalization[`enable-normalization-flatten-containers`] makes the moved node the new tiling root node of the target workspace, so the layout is preserved.
+Otherwise, the moved node becomes a nested container, and xref:guide.adoc#normalization[`enable-normalization-opposite-orientation-for-nested-containers`] may flip its orientation.
 Floating windows are not moved.
 
 --stdin::
