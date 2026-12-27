@@ -132,11 +132,10 @@ struct FocusCommand: Command {
     return .from(bool: windowToFocus.focusWindow())
 }
 
-@MainActor private func makeFloatingWindowsSeenAsTiling(workspace: Workspace) async -> [FloatingWindowData] {
-    let mruBefore = workspace.mostRecentWindowRecursive
-    defer {
-        mruBefore?.markAsMostRecentChild()
-    }
+typealias FloatingWindowPlacement = (window: Window, tilingParent: TilingContainer, index: Int)
+
+/// Where the floating windows would be in the tiling tree. The windows must be inserted in the returned order
+@MainActor func floatingWindowPlacements(workspace: Workspace) async -> [FloatingWindowPlacement] {
     let floatingWindowsWithTheirCenters = try? await workspace.floatingWindows
         .mapConcurrentlyOnMain(.nonCancellable) { @MainActor @Sendable window in
             // todo bug: we shouldn't access ax api here. What if the window was moved but it wasn't committed to ax yet?
@@ -145,9 +144,9 @@ struct FocusCommand: Command {
         .filterNotNil()
     guard let floatingWindowsWithTheirCenters else { return [] }
 
-    let floatingWindows: [FloatingWindowData] = floatingWindowsWithTheirCenters
+    return floatingWindowsWithTheirCenters
         .filter { $0.0.parent === workspace.floatingWindowsContainer }
-        .compactMap { (window, center) -> FloatingWindowData? in
+        .compactMap { (window, center) -> (placement: FloatingWindowPlacement, projection: CGFloat)? in
             let tilingParent: TilingContainer
             let index: Int
             if let target = center.coerce(in: workspace.rootTilingContainer.lastAppliedLayoutVirtualRect ?? workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps)?
@@ -170,18 +169,29 @@ struct FocusCommand: Command {
                 index = 0
                 tilingParent = workspace.rootTilingContainer
             }
-
-            let data = window.unbindFromParent()
-            return FloatingWindowData(
-                window: window,
-                center: center,
-                tilingParent: tilingParent,
-                adaptiveWeight: data.adaptiveWeight,
-                index: index,
+            return (
+                placement: (window: window, tilingParent: tilingParent, index: index),
+                projection: center.getProjection(tilingParent.orientation),
             )
         }
-        .sortedBy { $0.center.getProjection($0.tilingParent.orientation) }
+        .sortedBy(\.projection)
         .reversed()
+        .map(\.placement)
+}
+
+@MainActor private func makeFloatingWindowsSeenAsTiling(workspace: Workspace) async -> [FloatingWindowData] {
+    let mruBefore = workspace.mostRecentWindowRecursive
+    defer {
+        mruBefore?.markAsMostRecentChild()
+    }
+    let floatingWindows: [FloatingWindowData] = await floatingWindowPlacements(workspace: workspace).map { placement in
+        FloatingWindowData(
+            window: placement.window,
+            tilingParent: placement.tilingParent,
+            adaptiveWeight: placement.window.unbindFromParent().adaptiveWeight,
+            index: placement.index,
+        )
+    }
 
     for floating in floatingWindows { // Make floating windows be seen as tiling
         floating.window.bind(to: floating.tilingParent, adaptiveWeight: 1, index: floating.index)
@@ -201,8 +211,6 @@ struct FocusCommand: Command {
 
 private struct FloatingWindowData {
     let window: Window
-    let center: Point
-
     let tilingParent: TilingContainer
     let adaptiveWeight: CGFloat
     let index: Int
