@@ -22,7 +22,7 @@ enum GlobalObserver {
 
     private static func onFrontmostAppChanged(_: Notification) {
         Task.startUnstructured { @MainActor in
-            syncHotkeysEnabledState()
+            syncHotkeys()
         }
     }
 
