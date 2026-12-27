@@ -385,7 +385,8 @@ Set `default-windows-insertion-point = 'before-the-mru-window'` to insert them r
 Set `enable-auto-tiling = true` to automatically split tiles when opening windows.
 The default is `false`, which preserves insertion into the existing container.
 
-The first two windows follow the container's orientation. When the most recently focused window belongs to a `tiles`
+The first two windows follow the container's orientation (if only one tiled window is left in the workspace, the root
+container is reset to its default orientation). When the most recently focused window belongs to a `tiles`
 container with two or more children, a new window splits that tile. If a floating window is focused, the most recently
 focused tile is split.
 

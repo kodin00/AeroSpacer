@@ -18,8 +18,14 @@ extension Workspace {
     @MainActor
     func prepareAutoTilingSplit() -> BindingData? {
         guard config.enableAutoTiling else { return nil }
+        // The root might have inherited the orientation of a collapsed stack ([A | B/C] -> close A -> close C).
+        // The second window must go next to the first one in the default orientation, the same as in a fresh workspace
+        let root = rootTilingContainer
+        if root.layout == .tiles && root.children.singleOrNil() is Window {
+            root.changeOrientation(defaultRootContainerOrientation)
+        }
         // If a floating window is focused, split the most recent tile instead of adding one more sibling to the root
-        let mruWindow = mostRecentWindowRecursive?.takeIf { $0.parent is TilingContainer } ?? rootTilingContainer.mostRecentWindowRecursive
+        let mruWindow = mostRecentWindowRecursive?.takeIf { $0.parent is TilingContainer } ?? root.mostRecentWindowRecursive
         guard let mruWindow, mruWindow.lifeStatus.isInhabited,
               let (parent, index) = mruWindow.nearestAliveTilingParent(),
               parent.layout == .tiles && parent.inhabitedChildren.count >= 2
