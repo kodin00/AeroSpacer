@@ -25,7 +25,8 @@ func parseSpecificCmdArgs<T: CmdArgs>(_ raw: T, _ args: StrArrSlice) -> ParsedCm
                         errors.append("Duplicated flag \(flag.singleQuoted)")
                     }
                     let inlineValueIndex = index
-                    raw = optionParser.transformRaw(raw, &index, SubArgParserInput(superArg: flag, index: index, args: args), &errors)
+                    let input = SubArgParserInput(superArg: flag, index: index, args: args, hasInlineValue: inlineValue != nil)
+                    raw = optionParser.transformRaw(raw, &index, input, &errors)
                     if let inlineValue, index == inlineValueIndex {
                         errors.append("Flag \(flag.singleQuoted) doesn't accept value \(inlineValue.singleQuoted)")
                         break loop

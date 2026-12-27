@@ -42,6 +42,13 @@ struct ListWindowsTest {
         assertEquals(parseCommand("list-windows --focused=no").errorOrNil, "ERROR: Flag '--focused' doesn't accept value 'no'")
     }
 
+    @Test func testParseGnuStyleEquals_valueStartsWithDash() {
+        assertNil(parseCommand("list-windows --all '--format=- %{window-title}'").errorOrNil)
+        assertEquals(parseCommand("list-windows --monitor=all --pid=-foo").errorOrNil, "ERROR: Failed to parse '-foo' CLI argument: Can't convert to Int32")
+        // The space separated form still treats the leading dash as a flag
+        assertEquals(parseCommand("list-windows --monitor all --pid -foo").errorOrNil, "ERROR: '--pid' must be followed by '<pid>'\nERROR: Unknown flag '-foo'")
+    }
+
     @Test func testInterpolationVariablesConsistency() {
         for kind in AeroObjKind.allCases {
             switch kind {
