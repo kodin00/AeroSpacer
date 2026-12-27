@@ -59,7 +59,7 @@ final class DoubleTapModifierMonitor {
             return
         }
         if let modifier = state.handleFlagsChanged(event.modifierFlags, at: event.timestamp),
-           let binding = bindings[modifier.rawValue]
+           let binding = bindings[modifier.droppingSides.rawValue]
         {
             onHotkeyPressed(binding)
         }
