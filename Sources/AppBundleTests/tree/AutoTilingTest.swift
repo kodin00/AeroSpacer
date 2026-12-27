@@ -85,6 +85,67 @@ struct AutoTilingTest {
         ]))
     }
 
+    @Test func testBeforeTheMruWindow() {
+        config.defaultWindowsInsertionPoint = .beforeTheMruWindow
+        let workspace = Workspace.getOrCreate(byName: "a")
+        let first = openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        assertTrue(first.focusWindow())
+        openWindow(3, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(2), .v_tiles([.window(3), .window(1)]),
+        ]))
+        // The same orientation as the parent
+        let third = Window.get(byId: 3).orDie()
+        third.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 0, topLeftY: 0, width: 500, height: 1000)
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(2), .v_tiles([.window(4), .window(3), .window(1)]),
+        ]))
+    }
+
+    @Test func testInvisibleWindowsAreNotCounted() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace).lifeStatus = .invisible
+        openWindow(2, on: workspace)
+        openWindow(3, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
+    }
+
+    @Test func testSplitsTheTileOfAHalfDeadContainer() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        openWindow(3, on: workspace).lifeStatus = .invisible
+        workspace.normalizeContainers()
+        assertTrue(Window.get(byId: 2).orDie().focusWindow())
+        assertEquals((workspace.rootTilingContainer.children.last as? TilingContainer)?.lifeStatus, .mustBeFlattened)
+
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.children.count, 2)
+        let split = workspace.rootTilingContainer.children.last as? TilingContainer
+        assertEquals(split?.lifeStatus, .alive)
+        assertEquals(split?.orientation, .v)
+        assertEquals(split?.children.map { $0.allLeafWindowsRecursive.map(\.windowId) }, [[2, 3], [4]])
+    }
+
+    @Test func testStaleRectOfMovedWindowIsIgnored() async {
+        let target = Workspace.getOrCreate(byName: "b")
+        openWindow(1, on: target)
+        let source = Workspace.getOrCreate(byName: "a")
+        for id: OpaqueWindowId in [2, 3] {
+            let window = openWindow(id, on: source)
+            assertTrue(window.focusWindow())
+            // The only window of the source workspace takes the whole monitor
+            window.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080)
+            await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+            target.normalizeContainers()
+        }
+        assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .v_tiles([.window(2), .window(3)]),
+        ]))
+    }
+
     @Test func testDisabledPreservesSiblingInsertion() {
         config.enableAutoTiling = false
         let workspace = Workspace.getOrCreate(byName: "a")
