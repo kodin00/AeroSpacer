@@ -714,7 +714,8 @@ private func setFrame(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLe
 /// macOS ignores shrinking a window that already spans onto another display.
 /// Slide it back so it no longer spans, resize it, then move it into place
 private func unstickSpanningWindow(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLeft: Point, _ size: CGSize, _ job: RunLoopJob) throws {
-    if spanFixCooldown.isActive(windowId, now: .now) { return }
+    // The common cases go first to save an AX request
+    if !hasMultipleDisplays() || spanFixCooldown.isActive(windowId, now: .now) { return }
     guard let actual = window.getIndividual(Ax.sizeAttr).valueOrNil(),
           actual.isNoticeablyBigger(than: size),
           spansMultipleDisplays(topLeft, actual)
@@ -731,6 +732,11 @@ private func unstickSpanningWindow(_ window: AXUIElement, _ windowId: OpaqueWind
     if window.getIndividual(Ax.sizeAttr).valueOrNil()?.isNoticeablyBigger(than: size) == true {
         spanFixCooldown.start(windowId, now: .now)
     }
+}
+
+private func hasMultipleDisplays() -> Bool {
+    var count: UInt32 = 0
+    return unsafe CGGetActiveDisplayList(0, nil, &count) == .success && count > 1
 }
 
 private func spansMultipleDisplays(_ topLeft: Point, _ size: CGSize) -> Bool {
