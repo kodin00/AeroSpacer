@@ -14,12 +14,13 @@ If you struggle to build AeroSpace locally, you can also refer to [builds in Git
 ## 1. Install dependencies
 
 1.  Install Xcode from App Store https://apps.apple.com/us/app/xcode/id497799835
-2.  Install [swiftly](https://github.com/swiftlang/swiftly).
-    Swiftly is a Swift toolchain manager that will make sure that you use the same swift version as written in `.swift-version` file.
-    `brew install swiftly`
+2.  Install [mise](https://mise.jdx.dev) and [activate it in your shell](https://mise.jdx.dev/getting-started.html). `brew install mise`
+    -   Run `mise trust && mise install` in the root of the repo.
+        It installs the Swift toolchain, bash 5, and the linters. Versions are pinned in `mise.toml` and `.swift-version`
+    -   If you don't want to activate mise in your shell, run the scripts through mise: `mise exec -- ./build-debug.sh`
 3.  If you want to build shell completion, install rust, bash and fish
     -   Install Rust using rustup. https://www.rust-lang.org/tools/install
-    -   `brew install bash fish`
+    -   `brew install fish`
 4.  If you want to build man pages, install Ruby >= 3.0. I recommend using [rbenv](https://github.com/rbenv/rbenv).
     -   `rbenv install 3.3.4` (or whatever 3.x version)
     -   Install asciidoctor using Ruby `bundler`. `cd AeroSpace && bundler install`

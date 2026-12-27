@@ -1,0 +1,15 @@
+# Build dependencies. Install them with `mise install` (https://mise.jdx.dev)
+# Checksums are pinned in mise.lock. Run `mise lock` after changing versions
+
+[settings]
+lockfile = true
+# The swift version comes from .swift-version, which ./generate.sh generates from ./versions.sh
+idiomatic_version_file_enable_tools = ["swift"]
+
+[tools]
+"conda:bash" = "5.3" # The bash version that ships with macOS is too old for the build scripts
+swiftlint = "0.65.1"
+swiftformat = "0.64.8"
+xcodegen = "2.49.1"
+# periphery prebuild binary only runs on arm
+"github:nikitabobko/periphery" = { version = "1.0.0", asset_pattern = "periphery-arm-v{version}.zip" }
