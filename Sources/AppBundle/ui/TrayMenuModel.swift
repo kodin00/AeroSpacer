@@ -11,6 +11,7 @@ public final class TrayMenuModel: ObservableObject {
     /// Is "layouting" enabled
     @Published var enabledState: EnabledState = .on
     var isEnabled: Bool { enabledState == .on }
+    @Published var isMenuBarIconVisible: Bool = true
     @Published var workspaces: [WorkspaceViewModel] = []
     @Published var experimentalUISettings: ExperimentalUISettings = ExperimentalUISettings()
     @Published var lastReloadConfigContainedWarnings: Bool = false
