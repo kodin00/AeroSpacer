@@ -926,6 +926,24 @@ struct MoveCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
+    @Test func testMoveParent_wrapAroundAllMonitors_onSingleMonitor() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 3, parent: $0).focusWindow(), true)
+                TestWindow.new(id: 4, parent: $0)
+            }
+        }
+
+        await parseCommand("move --parent --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors right")
+            .cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(
+            root.layoutDescription,
+            .h_tiles([.v_tiles([.window(3), .window(4)]), .window(1), .window(2)]),
+        )
+    }
+
     @Test func testMoveParent_failsForFloatingWindow() async {
         let workspace = Workspace.getOrCreate(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
