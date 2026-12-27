@@ -11,6 +11,7 @@ fi
 
 if ! grep -q '^5\.' <<< "$BASH_VERSION"; then
     echo "Your bash version is too old. Version 5 is the minimum required version" > /dev/stderr
+    echo "Either activate mise in your shell, or run the script through mise: mise exec -- $0" > /dev/stderr
     exit 1
 fi
 
@@ -22,20 +23,38 @@ add-optional-dep-to-bin() {
     fi
 }
 
-add-swift-to-bin() {
-    if /usr/bin/which swiftly &> /dev/null; then
-        file=.deps/bin/swift
+add-mise-tool-to-bin() {
+    tool=$1
+    path_inside_tool=$2
+    file=".deps/bin/$(basename "$path_inside_tool")"
+    # No error if the tool isn't installed, because not all of the scripts need all of the tools
+    if tool_root="$("$mise" where "$tool" 2> /dev/null)"; then
         > "$file" /bin/echo "#!/bin/bash"
         # SwiftPM passes -color-diagnostics to swift-frontend even when the output is not a TTY.
         # Without the explicit opt-out, piped output (e.g. \`./build-debug.sh | tee\`) contains escape sequences
         # This is a Swift 6.4 bug. I am just too lazy to report it.
         # I expect that this bug will be fixed in some time without my report anyway
-        >> "$file" /bin/echo "export NO_COLOR=1"
-        >> "$file" /bin/echo "exec '$(/usr/bin/which swiftly)' run swift \"\$@\""
-    else
-        echo "ERROR: swiftly is not installed." > /dev/stderr
+        if test "$tool" = swift; then >> "$file" /bin/echo "export NO_COLOR=1"; fi
+        >> "$file" /bin/echo "exec '$tool_root/$path_inside_tool' \"\$@\""
+    fi
+}
+
+add-mise-tools-to-bin() {
+    if ! mise="$(/usr/bin/which mise)"; then
+        echo "ERROR: mise is not installed. See dev-docs/development.md" > /dev/stderr
         exit 1
     fi
+    if ! "$mise" where swift &> /dev/null; then
+        echo "ERROR: Build dependencies are not installed. Run: mise trust && mise install" > /dev/stderr
+        exit 1
+    fi
+    add-mise-tool-to-bin swift usr/bin/swift
+    add-mise-tool-to-bin swiftlint swiftlint
+    add-mise-tool-to-bin swiftformat swiftformat
+    add-mise-tool-to-bin xcodegen xcodegen
+    add-mise-tool-to-bin github:nikitabobko/periphery periphery
+    AEROSPACE_SWIFT_TOOLCHAIN="$("$mise" where swift)"
+    export AEROSPACE_SWIFT_TOOLCHAIN
 }
 
 warn-if-no-xcode() {
@@ -63,8 +82,7 @@ if /bin/test -z "${NUKE_PATH:-}"; then
     add-optional-dep-to-bin bundler # build-docs.sh
     add-optional-dep-to-bin gpg # script/publish-site.sh (Authentication via gpg)
     add-optional-dep-to-bin git
-    add-swift-to-bin
-    add-optional-dep-to-bin swiftly
+    add-mise-tools-to-bin
 
     export PATH="${PWD}/.deps/bin:/bin:/usr/bin"
     chmod +x .deps/bin/*
