@@ -2,11 +2,11 @@ enum ClickOnOtherMonitorAction: Equatable {
     case focusWindow(Window)
     /// The desktop was clicked
     case focusWorkspace
-    /// Something that AeroSpace doesn't manage was clicked. Leave the focus to macOS
+    /// Something that AeroSpacer doesn't manage was clicked. Leave the focus to macOS
     case refresh
 }
 
-/// - Parameter hitWindow: the window of the hit, if AeroSpace manages it
+/// - Parameter hitWindow: the window of the hit, if AeroSpacer manages it
 @MainActor
 func clickOnOtherMonitorAction(_ hit: AxHitTestResult, _ hitWindow: Window?, _ clickedWorkspace: Workspace) -> ClickOnOtherMonitorAction {
     switch hit {

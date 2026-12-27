@@ -1,10 +1,10 @@
 import Common
 
-/// The native focused window that AeroSpace refused to follow, because its workspace is invisible.
+/// The native focused window that AeroSpacer refused to follow, because its workspace is invisible.
 /// See: reveal-workspace-on-passive-focus
 private struct IgnoredNativeFocus {
     let windowId: OpaqueWindowId
-    /// The window that was focused in AeroSpace at that moment
+    /// The window that was focused in AeroSpacer at that moment
     let focusedWindowId: OpaqueWindowId
     let isReturned: Bool
 }
@@ -15,7 +15,7 @@ private struct IgnoredNativeFocus {
 /// Following that focus makes the window's workspace visible, i.e. the visible workspace switches under the user while
 /// they are working somewhere else.
 ///
-/// With `reveal-workspace-on-passive-focus = false`, such focus is returned to the window AeroSpace has focused.
+/// With `reveal-workspace-on-passive-focus = false`, such focus is returned to the window AeroSpacer has focused.
 /// Otherwise, the user would type into a window they cannot see
 @MainActor func followNativeFocus(_ nativeFocused: Window?) {
     ignoredNativeFocus = nil
