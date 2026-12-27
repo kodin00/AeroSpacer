@@ -188,7 +188,8 @@ final class MacApp: AbstractApp {
                 try performPublicNativeFocus(
                     job: job,
                     setMain: { window.set(Ax.isMainAttr, true) },
-                    setFocused: { window.set(Ax.isFocused, true) },
+                    // Only cross-monitor activations are known to pick a wrong window. Save an AX request otherwise
+                    setFocused: { if isMultiMonitor { window.set(Ax.isFocused, true) } },
                     raise: { AXUIElementPerformAction(window, kAXRaiseAction as CFString) },
                     activate: { activateApp(nsApp) },
                 )
