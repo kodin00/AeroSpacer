@@ -78,10 +78,11 @@ enum HotkeyEventTap {
             If it is, then remove it from the list, add it again, and restart AeroSpace.
             """
         // Don't hide config errors
-        let previous = MessageModel.shared.message.map { $0.body + "\n\n" } ?? ""
+        let previous = MessageModel.shared.message?.body
+        if previous?.contains(body) == true { return }
         MessageModel.shared.message = Message(
             description: "AeroSpace Keyboard Shortcuts",
-            body: previous + body,
+            body: [previous, body].filterNotNil().joined(separator: "\n\n"),
             containsWarnings: true,
         )
     }
