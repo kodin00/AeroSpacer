@@ -10,7 +10,7 @@ struct FocusFollowsMouseTest {
         let workspace = Workspace.getOrCreate(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
 
-        assertEquals(try await managedWindowUnderMouse(windowId: 1, location: .zero, workspace: workspace), window)
+        assertEquals(try await managedWindowUnderMouse(Window.get(byId: 1), .zero, workspace), window)
     }
 
     @Test func testPrefersAHiddenFloatingWindowOverAManagedTilingWindow() async throws {
@@ -23,7 +23,7 @@ struct FocusFollowsMouseTest {
         )
 
         assertEquals(
-            try await managedWindowUnderMouse(windowId: 1, location: Point(x: 20, y: 20), workspace: workspace),
+            try await managedWindowUnderMouse(Window.get(byId: 1), Point(x: 20, y: 20), workspace),
             floating,
         )
     }
@@ -42,7 +42,7 @@ struct FocusFollowsMouseTest {
         )
 
         assertEquals(
-            try await managedWindowUnderMouse(windowId: 1, location: Point(x: 20, y: 20), workspace: workspace),
+            try await managedWindowUnderMouse(Window.get(byId: 1), Point(x: 20, y: 20), workspace),
             exact,
         )
     }
@@ -58,7 +58,7 @@ struct FocusFollowsMouseTest {
         )
 
         assertEquals(
-            try await managedWindowUnderMouse(windowId: 1, location: Point(x: 20, y: 20), workspace: workspace),
+            try await managedWindowUnderMouse(Window.get(byId: 1), Point(x: 20, y: 20), workspace),
             fullscreen,
         )
     }
@@ -71,18 +71,14 @@ struct FocusFollowsMouseTest {
             rect: Rect(topLeftX: 10, topLeftY: 10, width: 100, height: 100),
         )
 
-        assertNil(try await managedWindowUnderMouse(
-            windowId: 2,
-            location: Point(x: 20, y: 20),
-            workspace: workspace,
-        ))
+        assertNil(try await managedWindowUnderMouse(nil, Point(x: 20, y: 20), workspace))
     }
 
     @Test func testDoesNotFocusAWindowFromAnotherWorkspace() async throws {
         let workspace = Workspace.getOrCreate(byName: name)
         TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "other").rootTilingContainer)
 
-        assertNil(try await managedWindowUnderMouse(windowId: 1, location: .zero, workspace: workspace))
+        assertNil(try await managedWindowUnderMouse(Window.get(byId: 1), .zero, workspace))
     }
 
     @Test func testKeepsTheMostRecentWindowWhenAnAccordionNeighbourIsHovered() async throws {
@@ -96,7 +92,7 @@ struct FocusFollowsMouseTest {
 
         // Only the neighbour is visible at x=90
         assertEquals(
-            try await managedWindowUnderMouse(windowId: 2, location: Point(x: 90, y: 50), workspace: workspace),
+            try await managedWindowUnderMouse(Window.get(byId: 2), Point(x: 90, y: 50), workspace),
             mostRecent,
         )
     }
@@ -110,7 +106,7 @@ struct FocusFollowsMouseTest {
         assertEquals(left.focusWindow(), true)
 
         assertEquals(
-            try await managedWindowUnderMouse(windowId: 2, location: Point(x: 75, y: 50), workspace: workspace),
+            try await managedWindowUnderMouse(Window.get(byId: 2), Point(x: 75, y: 50), workspace),
             right,
         )
     }

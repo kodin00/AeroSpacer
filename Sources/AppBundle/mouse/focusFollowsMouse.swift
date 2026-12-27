@@ -25,10 +25,12 @@ import Common
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         focusFollowsTask = Task.startUnstructured { @MainActor in
             try checkCancellation(.cancellable)
-            guard let windowId = await axWindowIdUnderMouse(location) else { return }
+            let hit = await axHitTest(location)
             try checkCancellation(.cancellable)
+            guard case .window(let nativeWindowId, let pid) = hit else { return }
             let workspace = location.monitorApproximation.visibleWorkspace
-            guard let window = try await managedWindowUnderMouse(windowId: windowId, location: location, workspace: workspace) else { return }
+            let hitWindow = Window.get(byNativeId: nativeWindowId, pid: pid)
+            guard let window = try await managedWindowUnderMouse(hitWindow, location, workspace) else { return }
             try await runLightSession(.focusFollowsMouse, token) {
                 _ = window.focusWindow()
                 window.nativeFocus()
@@ -38,8 +40,8 @@ import Common
 }
 
 @MainActor
-func managedWindowUnderMouse(windowId: OpaqueWindowId, location: Point, workspace: Workspace) async throws -> Window? {
-    guard let window = Window.get(byId: windowId), window.nodeWorkspace === workspace else { return nil }
+func managedWindowUnderMouse(_ hitWindow: Window?, _ location: Point, _ workspace: Workspace) async throws -> Window? {
+    guard let window = hitWindow, window.nodeWorkspace === workspace else { return nil }
 
     // Preserve AeroSpace's floating-window priority when the actual window under the pointer is managed.
     // If the actual window is unmanaged, the guard above returns before this geometry fallback so transient
@@ -54,17 +56,4 @@ func managedWindowUnderMouse(windowId: OpaqueWindowId, location: Point, workspac
     // The hit window is only a proof that nothing unmanaged covers the workspace. Don't return it right away, because
     // in accordion the neighbours peek out from behind the most recent window, and hovering them must not focus them
     return location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true) ?? window
-}
-
-@concurrent
-private nonisolated func axWindowIdUnderMouse(_ location: Point) async -> OpaqueWindowId? {
-    let systemwide = AXUIElementCreateSystemWide()
-    var element: AXUIElement?
-    if unsafe AXUIElementCopyElementAtPosition(systemwide, Float(location.x), Float(location.y), &element) != .success {
-        return nil
-    }
-    guard let element else { return nil }
-    let window = element.getIndividual(Ax.parentWindowRecursive).valueOrNil()
-        ?? (element.getIndividual(Ax.roleAttr).valueOrNil() == kAXWindowRole ? element : nil)
-    return window?.containingNativeWindowId().valueOrNil().map { OpaqueWindowId(UInt64($0)) }
 }
