@@ -148,6 +148,9 @@ gaps.outer.right =      0
     # - Arrows.         left, down, up, right
 
     # All possible modifiers: cmd, alt, ctrl, shift
+    # The same modifiers, but only the left or only the right key:
+    #                         lcmd, lalt, lctrl, lshift, rcmd, ralt, rctrl, rshift
+    # See: https://nikitabobko.github.io/AeroSpace/guide#modifiers
     # Repeat the modifier to bind its double tap: alt-alt = 'workspace-back-and-forth'
 
     # All possible commands: https://nikitabobko.github.io/AeroSpace/commands
