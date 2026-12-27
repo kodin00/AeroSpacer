@@ -59,6 +59,34 @@ struct MonitorGeometryTest {
         }
         assertEquals(mainMonitorInfo.visibleWorkspace, globalFocus.workspace)
     }
+
+    @Test func testMonitorApproximationWithoutScreens() {
+        monitorInfosForTests = []
+        let point = Point(x: 3000, y: 100)
+        assertEquals(point.monitorApproximation.rect.topLeftCorner, .zero)
+        assertEquals(point.monitorApproximation.visibleWorkspace, globalFocus.workspace)
+    }
+
+    @Test func testWorkspacesOfDisconnectedMonitorMoveToMainMonitor() {
+        let main = Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080)
+        let monitors = setUpMonitorsForTests([main, Rect(topLeftX: 1920, topLeftY: 0, width: 1440, height: 900)])
+        let secondary = monitors[1].toMonitorOrRearrangeMonitors()
+        let workspace = Workspace.getOrCreate(byName: "a")
+        assertTrue(monitors[1].setVisibleWorkspace(workspace))
+
+        // The secondary monitor moves
+        setUpMonitorsForTests([main, Rect(topLeftX: 1920, topLeftY: 300, width: 1440, height: 900)])
+        assertEquals(Monitor.all.count, 2)
+        assertTrue(workspace.nodeMonitorInfo.orDie().toMonitorOrRearrangeMonitors() === secondary)
+        assertEquals(workspace.workspaceMonitorInfo.rect.minY, 300)
+        assertTrue(workspace.isVisible)
+
+        // The secondary monitor disconnects
+        setUpMonitorsForTests([main])
+        assertEquals(Monitor.all.count, 1)
+        assertEquals(workspace.workspaceMonitorInfo.rect.topLeftCorner, .zero)
+        assertFalse(workspace.isVisible)
+    }
 }
 
 private func testMonitorInfo(_ rect: Rect) -> MonitorInfo {
