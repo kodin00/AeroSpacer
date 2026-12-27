@@ -60,6 +60,7 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
 }
 
 @MainActor func onHotkeyPressed(_ binding: HotkeyBinding) {
+    DoubleTapModifierMonitor.shared.cancelPendingTap()
     Task.startUnstructured {
         if let activeMode {
             broadcastEvent(.bindingTriggered(

@@ -1,4 +1,5 @@
 @testable import AppBundle
+import AppKit
 import Common
 import Testing
 
@@ -7,7 +8,7 @@ import Testing
 struct DoubleTapModifierBindingTest {
     init() { setUpWorkspacesForTests() }
 
-    @Test func testDoubleTapModifierBindingParsingAndDetector() {
+    @Test func testParsing() {
         let parsed = parseConfig(
             """
             config-version = 2
@@ -17,30 +18,79 @@ struct DoubleTapModifierBindingTest {
         )
         assertEquals(parsed.errors, [])
         assertEquals(parsed.config.modes[mainModeId]?.bindings["alt-alt"]?.trigger, .doubleTapModifier(.option))
-
-        var detector = DoubleTapModifierState()
-        // Two clean Option taps within 350ms trigger .option
-        assertNil(detector.handleFlagsChanged(.option, at: 1.00))
-        assertNil(detector.handleFlagsChanged([], at: 1.08))
-        assertNil(detector.handleFlagsChanged(.option, at: 1.22))
-        assertEquals(detector.handleFlagsChanged([], at: 1.30), .option)
-
-        // Pressing another key while Option is held cancels double-tap (e.g. Option+1 -> Option+2)
-        assertNil(detector.handleFlagsChanged(.option, at: 2.00))
-        detector.handleKeyDown()
-        assertNil(detector.handleFlagsChanged([], at: 2.08))
-        assertNil(detector.handleFlagsChanged(.option, at: 2.15))
-        assertNil(detector.handleFlagsChanged([], at: 2.22))
-
-        // Slow second tap (> 350ms) does not trigger
-        assertNil(detector.handleFlagsChanged(.option, at: 3.00))
-        assertNil(detector.handleFlagsChanged([], at: 3.05))
-        assertNil(detector.handleFlagsChanged(.option, at: 3.55))
-        assertNil(detector.handleFlagsChanged([], at: 3.60))
-
-        // Multi-modifier combo (Option+Shift) does not trigger
-        assertNil(detector.handleFlagsChanged(.option, at: 4.00))
-        assertNil(detector.handleFlagsChanged([.option, .shift], at: 4.04))
-        assertNil(detector.handleFlagsChanged([], at: 4.10))
     }
+
+    @Test func testTwoQuickTapsTrigger() {
+        assertEquals(detect([.flags(.option, 1.00), .flags([], 1.08), .flags(.option, 1.22), .flags([], 1.30)]), [.option])
+        // The third tap starts from scratch
+        assertEquals(detect([
+            .flags(.shift, 1.00), .flags([], 1.05),
+            .flags(.shift, 1.10), .flags([], 1.15),
+            .flags(.shift, 1.20), .flags([], 1.25),
+        ]), [.shift])
+    }
+
+    @Test func testSlowTapsDontTrigger() {
+        // The second tap is too late
+        assertEquals(detect([.flags(.option, 3.00), .flags([], 3.05), .flags(.option, 3.55), .flags([], 3.60)]), [])
+        // The modifier is held instead of being tapped
+        assertEquals(detect([.flags(.option, 1.00), .flags([], 5.00), .flags(.option, 5.10), .flags([], 5.15)]), [])
+        assertEquals(detect([.flags(.option, 1.00), .flags([], 1.05), .flags(.option, 1.10), .flags([], 5.00)]), [])
+    }
+
+    @Test func testOtherInputCancels() {
+        // alt-1, alt-2. Or two option-clicks
+        assertEquals(detect([
+            .flags(.option, 2.00), .cancel, .flags([], 2.08),
+            .flags(.option, 2.15), .cancel, .flags([], 2.22),
+        ]), [])
+        // The input is only in the first tap, in the second tap, and between the taps
+        assertEquals(detect([.flags(.option, 1.0), .cancel, .flags([], 1.1), .flags(.option, 1.2), .flags([], 1.3)]), [])
+        assertEquals(detect([.flags(.option, 1.0), .flags([], 1.1), .flags(.option, 1.2), .cancel, .flags([], 1.3)]), [])
+        assertEquals(detect([.flags(.option, 1.0), .flags([], 1.1), .cancel, .flags(.option, 1.2), .flags([], 1.3)]), [])
+    }
+
+    @Test func testOtherModifiersCancel() {
+        assertEquals(detect([
+            .flags(.option, 4.00), .flags([.option, .shift], 4.04), .flags(.shift, 4.06), .flags([], 4.10),
+            .flags(.option, 4.14), .flags([], 4.18),
+        ]), [])
+        // Different modifiers
+        assertEquals(detect([.flags(.option, 1.0), .flags([], 1.1), .flags(.shift, 1.2), .flags([], 1.3)]), [])
+        // The second option key is pressed while the first one is held
+        assertEquals(detect([
+            .flags(.option, 1.00), .flags(.option, 1.02), .flags(.option, 1.04), .flags([], 1.06),
+            .flags(.option, 1.10), .flags([], 1.15),
+        ]), [])
+        // fn between the taps
+        assertEquals(detect([
+            .flags(.option, 1.0), .flags([], 1.05), .flags(.function, 1.1), .flags([], 1.15), .flags(.option, 1.2), .flags([], 1.25),
+        ]), [])
+    }
+
+    @Test func testModifiersHeldAtStartAreNotTaps() {
+        // 'alt-shift-semicolon' switched the mode, and its modifiers are not released yet
+        assertEquals(detect(held: [.option, .shift], [
+            .flags(.option, 1.00), .flags([], 1.05),
+            .flags(.option, 1.10), .flags([], 1.15),
+        ]), [])
+    }
+}
+
+private enum Input {
+    case flags(NSEvent.ModifierFlags, TimeInterval)
+    case cancel
+}
+
+private func detect(held: NSEvent.ModifierFlags = [], _ inputs: [Input]) -> [NSEvent.ModifierFlags] {
+    var state = DoubleTapModifierState(heldModifiers: held)
+    var result: [NSEvent.ModifierFlags] = []
+    for input in inputs {
+        switch input {
+            case .flags(let flags, let time):
+                if let modifier = state.handleFlagsChanged(flags, at: time) { result.append(modifier) }
+            case .cancel: state.cancel()
+        }
+    }
+    return result
 }
