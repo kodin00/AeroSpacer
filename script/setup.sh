@@ -25,17 +25,16 @@ add-optional-dep-to-bin() {
 
 add-mise-tool-to-bin() {
     tool=$1
-    path_inside_tool=$2
-    file=".deps/bin/$(basename "$path_inside_tool")"
+    file=".deps/bin/$tool"
     # No error if the tool isn't installed, because not all of the scripts need all of the tools
-    if tool_root="$("$mise" where "$tool" 2> /dev/null)"; then
+    if tool_path="$("$mise" which "$tool" 2> /dev/null)"; then
         > "$file" /bin/echo "#!/bin/bash"
         # SwiftPM passes -color-diagnostics to swift-frontend even when the output is not a TTY.
         # Without the explicit opt-out, piped output (e.g. \`./build-debug.sh | tee\`) contains escape sequences
         # This is a Swift 6.4 bug. I am just too lazy to report it.
         # I expect that this bug will be fixed in some time without my report anyway
         if test "$tool" = swift; then >> "$file" /bin/echo "export NO_COLOR=1"; fi
-        >> "$file" /bin/echo "exec '$tool_root/$path_inside_tool' \"\$@\""
+        >> "$file" /bin/echo "exec '$tool_path' \"\$@\""
     fi
 }
 
@@ -48,11 +47,11 @@ add-mise-tools-to-bin() {
         echo "ERROR: Build dependencies are not installed. Run: mise trust && mise install" > /dev/stderr
         exit 1
     fi
-    add-mise-tool-to-bin swift usr/bin/swift
-    add-mise-tool-to-bin swiftlint swiftlint
-    add-mise-tool-to-bin swiftformat swiftformat
-    add-mise-tool-to-bin xcodegen xcodegen
-    add-mise-tool-to-bin github:nikitabobko/periphery periphery
+    add-mise-tool-to-bin swift
+    add-mise-tool-to-bin swiftlint
+    add-mise-tool-to-bin swiftformat
+    add-mise-tool-to-bin xcodegen
+    add-mise-tool-to-bin periphery
     AEROSPACE_SWIFT_TOOLCHAIN="$("$mise" where swift)"
     export AEROSPACE_SWIFT_TOOLCHAIN
 }
