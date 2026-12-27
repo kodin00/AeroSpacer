@@ -177,16 +177,16 @@ struct AutoTilingTest {
         assertTrue(floating.isFloating)
     }
 
-    @Test func testSecondWindowOpensNextToTheLastWindowOfCollapsedStack() {
+    @Test func testSecondWindowOpensNextToTheLastWindowOfCollapsedStack() async {
         let workspace = Workspace.getOrCreate(byName: "a")
         let first = openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
         let third = openWindow(3, on: workspace)
         // [1 | 2/3] -> close 1 -> the vertical stack becomes the root -> close 3 -> single window in the vertical root
-        first.closeAxWindow()
+        await first.closeAxWindow()
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([.window(2), .window(3)]))
-        third.closeAxWindow()
+        await third.closeAxWindow()
         workspace.normalizeContainers()
         assertTrue(second.focusWindow())
         openWindow(4, on: workspace)
@@ -261,12 +261,12 @@ struct AutoTilingTest {
         ]))
     }
 
-    @Test func testClosingSplitWindowRestoresOriginalTile() {
+    @Test func testClosingSplitWindowRestoresOriginalTile() async {
         let workspace = Workspace.getOrCreate(byName: "a")
         openWindow(1, on: workspace)
         openWindow(2, on: workspace)
         let third = openWindow(3, on: workspace)
-        third.closeAxWindow()
+        await third.closeAxWindow()
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
         openWindow(4, on: workspace)
