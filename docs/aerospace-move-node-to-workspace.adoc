@@ -10,10 +10,10 @@ include::util/man-attributes.adoc[]
 [verse]
 // tag::synopsis[]
 aerospace move-node-to-workspace [-h|--help] [--focus-follows-window] [--wrap-around]
-                                 [--stdin|--no-stdin] [--root]
+                                 [--stdin|--no-stdin] [--root|--parent]
                                  (next|prev)
 aerospace move-node-to-workspace [-h|--help] [--focus-follows-window] [--fail-if-noop]
-                                 [--window-id <window-id>] [--root] [--] <workspace-name>
+                                 [--window-id <window-id>] [--root|--parent] [--] <workspace-name>
 
 // end::synopsis[]
 
@@ -49,6 +49,12 @@ The root node is moved the same way as a tiling window: it becomes the last chil
 If the target workspace doesn't have tiling windows, xref:guide.adoc#normalization[`enable-normalization-flatten-containers`] makes the moved node the new tiling root node of the target workspace, so the layout is preserved.
 Otherwise, the moved node becomes a nested container, and xref:guide.adoc#normalization[`enable-normalization-opposite-orientation-for-nested-containers`] may flip its orientation.
 Floating windows are not moved.
+Incompatible with `--parent`
+
+--parent::
+Move the parent container of the window instead of the window itself.
+The command fails if the window isn't a tiling window, or if its parent container is the root container of the workspace.
+Incompatible with `--root`
 
 --stdin::
 Read the list of workspaces from stdin.
