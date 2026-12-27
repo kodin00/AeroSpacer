@@ -75,15 +75,23 @@ enum GlobalObserver {
                 try await resetManipulatedWithMouseIfPossible()
                 let mouseLocation = mouseLocation
                 let clickedMonitor = mouseLocation.monitorApproximation
-                switch true {
-                    // Detect clicks on desktop of different monitors
-                    case clickedMonitor.visibleRect.contains(mouseLocation) && clickedMonitor.visibleWorkspace != globalFocus.workspace:
+                let action: ClickOnOtherMonitorAction
+                if clickedMonitor.visibleRect.contains(mouseLocation) && clickedMonitor.visibleWorkspace != globalFocus.workspace {
+                    let hit = await axHitTest(mouseLocation)
+                    action = clickOnOtherMonitorAction(hit, hit.managedWindow, clickedMonitor.visibleWorkspace)
+                } else {
+                    action = .refresh
+                }
+                switch action {
+                    case .focusWindow(let window):
+                        _ = try await runLightSession(.globalObserverLeftMouseUp, token) { window.focusWindow() }
+                    case .focusWorkspace:
                         _ = try await runLightSession(.globalObserverLeftMouseUp, token) {
                             clickedMonitor.visibleWorkspace.focusWorkspace()
                         }
                     // Detect close button clicks for unfocused windows. Yes, kAXUIElementDestroyedNotification is that unreliable
                     //  And trigger new window detection that could be delayed due to mouseDown event
-                    default:
+                    case .refresh:
                         scheduleCancellableCompleteRefreshSession(.globalObserverLeftMouseUp)
                 }
             }
