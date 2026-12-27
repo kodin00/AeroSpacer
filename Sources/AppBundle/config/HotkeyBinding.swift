@@ -4,7 +4,6 @@ import Foundation
 import HotKey
 
 @MainActor private var hotkeys: [String: HotKey] = [:]
-@MainActor private var activeDoubleTapBindings: [UInt: HotkeyBinding] = [:]
 
 @MainActor func resetHotKeys() {
     // Explicitly unregister all hotkeys. We cannot always rely on destruction of the HotKey object to trigger
@@ -13,8 +12,7 @@ import HotKey
         key.isEnabled = false
     }
     hotkeys = [:]
-    activeDoubleTapBindings = [:]
-    DoubleTapModifierMonitor.shared.updateActive(hasBindings: false)
+    DoubleTapModifierMonitor.shared.setBindings([:])
 }
 
 extension HotKey {
@@ -58,11 +56,10 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
                 doubleTapBindings[modifier.rawValue] = binding
         }
     }
-    activeDoubleTapBindings = doubleTapBindings
-    DoubleTapModifierMonitor.shared.updateActive(hasBindings: !doubleTapBindings.isEmpty)
+    DoubleTapModifierMonitor.shared.setBindings(doubleTapBindings)
 }
 
-@MainActor private func onHotkeyPressed(_ binding: HotkeyBinding) {
+@MainActor func onHotkeyPressed(_ binding: HotkeyBinding) {
     Task.startUnstructured {
         if let activeMode {
             broadcastEvent(.bindingTriggered(
@@ -170,120 +167,5 @@ func parseBinding(_ raw: String, _ backtrace: ConfigBacktrace, _ mapping: [Strin
         key.flatMap { key -> ResOrConfigParseDiagnostic<HotkeyTrigger> in
             .success(.keyCombo(modifiers: modifiers, keyCode: key))
         }
-    }
-}
-
-struct DoubleTapModifierState: Equatable {
-    static let relevantModifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
-    var threshold: TimeInterval = 0.35
-
-    private var pendingModifier: NSEvent.ModifierFlags? = nil
-    private var pressedAlone: Bool = false
-    private var lastTapModifier: NSEvent.ModifierFlags? = nil
-    private var lastTapTime: TimeInterval = 0
-
-    mutating func handleKeyDown() {
-        pressedAlone = false
-        lastTapModifier = nil
-    }
-
-    mutating func handleFlagsChanged(
-        _ rawFlags: NSEvent.ModifierFlags,
-        at timestamp: TimeInterval,
-    ) -> NSEvent.ModifierFlags? {
-        let flags = rawFlags.intersection(Self.relevantModifiers)
-        if flags.isEmpty {
-            defer {
-                pendingModifier = nil
-                pressedAlone = false
-            }
-            guard let pending = pendingModifier, pressedAlone else {
-                return nil
-            }
-            if lastTapModifier == pending, timestamp - lastTapTime <= threshold {
-                lastTapModifier = nil
-                return pending
-            }
-            lastTapModifier = pending
-            lastTapTime = timestamp
-            return nil
-        }
-
-        if pendingModifier == nil, isSingleModifier(flags) {
-            pendingModifier = flags
-            pressedAlone = true
-        } else {
-            pressedAlone = false
-            lastTapModifier = nil
-        }
-        return nil
-    }
-
-    private func isSingleModifier(_ flags: NSEvent.ModifierFlags) -> Bool {
-        flags == .command || flags == .option || flags == .control || flags == .shift
-    }
-}
-
-@MainActor
-private final class DoubleTapModifierMonitor {
-    static let shared = DoubleTapModifierMonitor()
-
-    private var state = DoubleTapModifierState()
-    private var globalFlagsMonitor: Any?
-    private var localFlagsMonitor: Any?
-    private var globalKeyMonitor: Any?
-    private var localKeyMonitor: Any?
-
-    private init() {}
-
-    func updateActive(hasBindings: Bool) {
-        if isUnitTest { return }
-        if hasBindings {
-            installIfNeeded()
-        } else {
-            uninstall()
-        }
-    }
-
-    private func installIfNeeded() {
-        guard globalFlagsMonitor == nil else { return }
-        globalFlagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            let flags = event.modifierFlags
-            let timestamp = event.timestamp
-            Task.startUnstructured { @MainActor in
-                self?.handleFlagsChanged(flags, at: timestamp)
-            }
-        }
-        localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFlagsChanged(event.modifierFlags, at: event.timestamp)
-            return event
-        }
-        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in
-            Task.startUnstructured { @MainActor in
-                self?.state.handleKeyDown()
-            }
-        }
-        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            self?.state.handleKeyDown()
-            return event
-        }
-    }
-
-    private func uninstall() {
-        for monitor in [globalFlagsMonitor, localFlagsMonitor, globalKeyMonitor, localKeyMonitor].compactMap({ $0 }) {
-            NSEvent.removeMonitor(monitor)
-        }
-        globalFlagsMonitor = nil
-        localFlagsMonitor = nil
-        globalKeyMonitor = nil
-        localKeyMonitor = nil
-        state = DoubleTapModifierState()
-    }
-
-    private func handleFlagsChanged(_ flags: NSEvent.ModifierFlags, at timestamp: TimeInterval) {
-        guard let triggered = state.handleFlagsChanged(flags, at: timestamp),
-              let binding = activeDoubleTapBindings[triggered.rawValue]
-        else { return }
-        onHotkeyPressed(binding)
     }
 }
