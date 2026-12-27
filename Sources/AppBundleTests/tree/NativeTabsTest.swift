@@ -310,6 +310,27 @@ struct NativeTabsTest {
         tracker.expectStep(alive: [1, 2, 3, 4], listed: [1, 3, 4], statuses: [barA: .hosted(host: 3, tabCount: 2)], lifeStatuses: [1: .alive, 3: .alive, 4: .alive], takeovers: [(2, 3)])
     }
 
+    /// AeroSpace garbage collects the window (and moves the focus) once its id disappears, and it runs on-window-detected and
+    /// broadcasts window-detected once a new id appears. None of that must happen when the user switches tabs
+    @Test func testSwitchingTabsKeepsWindowId() {
+        let window = OpaqueWindowId(100)
+        var tracker = NativeTabTracker()
+        var mapping = makeMapping([(window, 1)])
+        tracker.step(listed: [1], discovered: [1: (barA, 3)])
+
+        for tab: UInt32 in [2, 1, 3, 2, 1] {
+            let snapshot = NativeTabSnapshot(
+                aliveWindowIds: [1, 2, 3],
+                listedWindowIds: [tab],
+                tabBarStatuses: [barA: .hosted(host: tab, tabCount: 3)],
+            )
+            let (lifeStatuses, takeovers) = tracker.update(snapshot, orderedInWindowIds: { [] })
+            assertEquals(applyTabTakeovers(takeovers, to: &mapping, focusedWindowId: window), nil)
+            assertEquals(lifeStatuses, [tab: .alive])
+            assertEquals(mapping.forward, [window: tab])
+        }
+    }
+
     @Test func testApplyTabTakeoversUpdatesMappingAndFocus() {
         let a = OpaqueWindowId(1)
         let b = OpaqueWindowId(2)
