@@ -73,12 +73,16 @@ struct Config: Withable {
 
 enum AccordionPadding: Equatable, Sendable {
     case points(Int)
+    /// Percent of the accordion container's dimension
     case percent(Double)
 
-    func resolve(monitorDimension: CGFloat, containerDimension: CGFloat) -> CGFloat {
+    /// Windows in the middle of the accordion lose two paddings (see layoutAccordion). 50% would leave nothing of them
+    static let percentRange = 0.0 ... 40.0
+
+    func resolve(containerDimension: CGFloat) -> CGFloat {
         switch self {
             case .points(let points): CGFloat(points)
-            case .percent(let percent): min(monitorDimension * percent / 100, max(0, containerDimension / 2))
+            case .percent(let percent): containerDimension * percent / 100
         }
     }
 }

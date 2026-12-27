@@ -38,7 +38,7 @@ struct LayoutRecursiveTest {
         new.isAwaitingOnWindowDetected = true
         assertTrue(workspace.focusWorkspace())
         let rect = workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps
-        let padding = CGFloat(config.accordionPadding)
+        let padding = config.accordionPadding.resolve(containerDimension: 0)
 
         try await workspace.layoutWorkspace()
         assertEquals(try await first.getAxRect(.cancellable)?.minX, rect.minX)
