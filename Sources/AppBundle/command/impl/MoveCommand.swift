@@ -143,6 +143,8 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
                 case .createImplicitContainer:
                     createImplicitContainerAndMoveNode(node, workspace, direction)
                     return .succ
+                case .createImplicitContainerOrFail:
+                    return createImplicitContainerAndMoveNodeOrFail(node, workspace, direction)
                 case .wrapAroundAllMonitors:
                     return .fail(io.err("Must be discarded by args parser"))
             }
@@ -184,6 +186,8 @@ private func moveCoordinate(_ current: CGFloat, by step: CGFloat, isPositive: Bo
         case .createImplicitContainer:
             createImplicitContainerAndMoveNode(node, workspace, direction)
             return .succ
+        case .createImplicitContainerOrFail:
+            return createImplicitContainerAndMoveNodeOrFail(node, workspace, direction)
         case .wrapAroundAllMonitors:
             if wrappedMonitor.rect.topLeftCorner == workspace.workspaceMonitorInfo.rect.topLeftCorner {
                 return wrapAroundTheWorkspace(node, workspace, direction)
@@ -257,6 +261,24 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
         case .workspace(let parent):
             return hitWorkspaceBoundaries(node, window, parent, io, args, direction)
     }
+}
+
+/// Fails without touching the tree if the normalization would flatten the implicit container right back into the current
+/// layout. It happens when the node and at most one sibling are already laid out as tiles along the direction
+@MainActor private func createImplicitContainerAndMoveNodeOrFail(
+    _ node: TreeNode,
+    _ workspace: Workspace,
+    _ direction: CardinalDirection,
+) -> BinaryExitCode {
+    let root = workspace.rootTilingContainer
+    let isNoop = config.enableNormalizationFlattenContainers &&
+        node.nearestAliveTilingParent()?.parent == root &&
+        root.orientation == direction.orientation &&
+        root.layout == .tiles &&
+        root.inhabitedChildren.count <= 2
+    if isNoop { return .fail }
+    createImplicitContainerAndMoveNode(node, workspace, direction)
+    return .succ
 }
 
 @MainActor private func createImplicitContainerAndMoveNode(

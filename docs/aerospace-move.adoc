@@ -49,8 +49,13 @@ The default is: `workspace`
 
 --boundaries-action <boundary-action>::
 Defines the behavior when requested to move across the `<boundary>`. +
-`<boundary-action>` possible values: `(stop|fail|create-implicit-container|wrap-around-all-monitors)`. +
+`<boundary-action>` possible values: `(stop|fail|create-implicit-container|create-implicit-container-or-fail|wrap-around-all-monitors)`. +
 The default is: `create-implicit-container`
++
+`create-implicit-container-or-fail` is the same as `create-implicit-container`, but the command fails if the move wouldn't change the layout,
+because `enable-normalization-flatten-containers` would immediately flatten the implicit container.
+For example, `move left` of the left window, when the workspace has only two windows side by side.
+It never fails if `enable-normalization-flatten-containers` is disabled.
 +
 `wrap-around-all-monitors` is only valid with `--boundaries all-monitors-outer-frame`.
 It moves the window to the active workspace on the monitor at the opposite

@@ -956,6 +956,103 @@ struct MoveCommandTest {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
         assertEquals(workspace.floatingWindowsContainer.layoutDescription, .floatingWindowsContainer([.window(2)]))
     }
+
+    @Test func testCreateImplicitContainerOrFail_succeeds() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+            TestWindow.new(id: 3, parent: $0)
+        }
+
+        let result = await parseCommand("move --boundaries-action create-implicit-container-or-fail up").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(workspace.layoutDescription, .workspace([.v_tiles([.window(2), .h_tiles([.window(1), .window(3)])])]))
+    }
+
+    @Test func testCreateImplicitContainerOrFail_fails() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+
+        let result = await parseCommand("move --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1), .window(2)])]))
+        assertEquals(workspace.rootTilingContainer.children.map(\.hWeight), [2, 3]) // The tree isn't touched
+    }
+
+    @Test func testCreateImplicitContainerOrFail_allMonitorsOuterFrame_fails() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+
+        let result = await parseCommand("move --boundaries all-monitors-outer-frame --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+    }
+
+    @Test func testCreateImplicitContainerOrFail_normalizationDisabled_neverFails() async {
+        config.enableNormalizationFlattenContainers = false
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+
+        let result = await parseCommand("move --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1), .h_tiles([.window(2)])])]))
+    }
+
+    @Test func testCreateImplicitContainerOrFail_accordionBecomesTiles() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.layout = .accordion
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+
+        let result = await parseCommand("move --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        workspace.normalizeContainers()
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1), .window(2)])]))
+    }
+
+    @Test func testCreateImplicitContainerOrFail_ignoresClosedWindows() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2).focusWindow(), true)
+            TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+
+        let result = await parseCommand("move --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+    }
+
+    @Test func testCreateImplicitContainerOrFail_parent_fails() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                TestWindow.new(id: 2, parent: $0)
+            }
+            TestWindow.new(id: 3, parent: $0)
+        }
+
+        let result = await parseCommand("move --parent --boundaries-action create-implicit-container-or-fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.v_tiles([.window(1), .window(2)]), .window(3)])]))
+    }
 }
 
 @MainActor
