@@ -38,4 +38,15 @@ struct WindowDestructionFocusTest {
             deadWindowWorkspace: Workspace.getOrCreate(byName: "a"),
         ))
     }
+
+    @Test func testNativeFocusWhenReboundGuardHidTheFocusOnAnotherWorkspace() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        #expect(mustNativeFocusAfterWindowDestruction(
+            focusedAppPid: 1,
+            focusedWorkspace: workspace,
+            deadWindowAppPid: 1,
+            deadWindowWorkspace: workspace,
+            isNativeFocusOnAnotherWorkspace: true,
+        ))
+    }
 }
