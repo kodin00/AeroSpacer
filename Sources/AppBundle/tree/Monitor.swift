@@ -100,10 +100,17 @@ extension MonitorInfo {
             return existing
         }
         gcMonitors() // If monitor configuration changed
-        // Normally, the value must be in the cache now. Unless NSScreen.screens changed (or became empty) after self was created.
-        // Fall back to the closest known monitor in that case
-        return pointToMonitor[rect.topLeftCorner]
-            ?? pointToMonitor.values.minBy { ($0.info.rect.topLeftCorner - rect.topLeftCorner).vectorLength }.orDie("No monitors")
+        // Normally, the value must be in the cache now. If it isn't, this MonitorInfo is stale: the display configuration changed
+        // while the caller was suspended (e.g. layoutWorkspaces holds MonitorInfo across awaits), or NSScreen.screens became empty.
+        // Degrade to the closest known monitor. The next refresh, triggered by the display change, corrects it
+        if let existing = pointToMonitor[rect.topLeftCorner] ?? pointToMonitor.values.minBy({ ($0.info.rect.topLeftCorner - rect.topLeftCorner).vectorLength }) {
+            return existing
+        }
+        // No monitor has ever been known, e.g. AeroSpace started without displays.
+        // Materialize the main monitor so that callers still get a workspace
+        let fallback = Monitor(mainMonitorInfo)
+        pointToMonitor[fallback.info.rect.topLeftCorner] = fallback
+        return fallback
     }
 
     @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
