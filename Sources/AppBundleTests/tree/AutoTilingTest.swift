@@ -1,0 +1,155 @@
+@testable import AppBundle
+import Common
+import Testing
+
+@MainActor
+@Suite(.serializedGlobally)
+struct AutoTilingTest {
+    init() {
+        setUpWorkspacesForTests()
+        config.enableAutoTiling = true
+        config.enableNormalizationFlattenContainers = true
+        config.enableNormalizationOppositeOrientationForNestedContainers = true
+    }
+
+    @discardableResult
+    private func openWindow(_ id: OpaqueWindowId, on workspace: Workspace) -> TestWindow {
+        let data = workspace.prepareTilingWindowInsertion(autoTile: true)
+        let window = TestWindow.new(id: id, parent: macosPopupWindowsContainer)
+        window.bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        workspace.normalizeContainers()
+        return window
+    }
+
+    @Test func testFirstTwoWindowsUseRootOrientation() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
+        openWindow(2, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
+    }
+
+    @Test func testThirdWindowStacksAndFurtherSplitsAlternate() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .v_tiles([.window(2), .window(3)]),
+        ]))
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .v_tiles([.window(2), .h_tiles([.window(3), .window(4)])]),
+        ]))
+    }
+
+    @Test func testSplitsMostRecentlyFocusedTileAndPreservesWeights() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        let first = openWindow(1, on: workspace)
+        let second = openWindow(2, on: workspace)
+        first.setWeight(.h, 700)
+        second.setWeight(.h, 300)
+        assertTrue(first.focusWindow())
+        let third = openWindow(3, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .v_tiles([.window(1), .window(3)]), .window(2),
+        ]))
+        assertEquals(first.parent?.getWeight(.h), 700)
+        assertEquals(second.getWeight(.h), 300)
+        assertEquals(first.getWeight(.v), third.getWeight(.v))
+    }
+
+    @Test func testVerticalRootSplitsHorizontally() {
+        config.defaultRootContainerOrientation = .vertical
+        let workspace = Workspace.getOrCreate(byName: "a")
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([
+            .window(1), .h_tiles([.window(2), .window(3)]),
+        ]))
+    }
+
+    @Test func testWideTileIsSplitSideBySideAndTallTileIsStacked() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        let second = openWindow(2, on: workspace)
+        second.setWeight(.h, 600)
+        // Ultrawide monitor: the columns are still wider than tall => one more column that takes half of the tile
+        second.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 1720, topLeftY: 0, width: 1720, height: 1440)
+        let third = openWindow(3, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
+        assertEquals(second.getWeight(.h), 300)
+        assertEquals(third.getWeight(.h), 300)
+        // The column is taller than wide now => stack
+        third.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 2580, topLeftY: 0, width: 860, height: 1440)
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .window(2), .v_tiles([.window(3), .window(4)]),
+        ]))
+    }
+
+    @Test func testDisabledPreservesSiblingInsertion() {
+        config.enableAutoTiling = false
+        let workspace = Workspace.getOrCreate(byName: "a")
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .window(2), .window(3),
+        ]))
+    }
+
+    @Test func testAccordionKeepsSiblingInsertion() {
+        config.defaultRootContainerLayout = .accordion
+        let workspace = Workspace.getOrCreate(byName: "a")
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_accordion([
+            .window(1), .window(2), .window(3),
+        ]))
+    }
+
+    @Test func testFloatingFocusSplitsMostRecentTile() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        let floating = TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer)
+        assertTrue(floating.focusWindow())
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .v_tiles([.window(2), .window(4)]),
+        ]))
+        assertTrue(floating.isFloating)
+    }
+
+    @Test func testRetilingExistingWindowDoesNotSplit() async throws {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        let floating = TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer)
+        _ = try await floating.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .window(2), .window(3),
+        ]))
+    }
+
+    @Test func testClosingSplitWindowRestoresOriginalTile() {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        let third = openWindow(3, on: workspace)
+        third.closeAxWindow()
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
+        openWindow(4, on: workspace)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
+            .window(1), .v_tiles([.window(2), .window(4)]),
+        ]))
+    }
+
+    @Test func testFloatingRuleRemovesTemporarySplit() async {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        openWindow(1, on: workspace)
+        openWindow(2, on: workspace)
+        let third = openWindow(3, on: workspace)
+        await parseCommand("layout floating").cmdOrDie.run(.defaultEnv.withWindowId(3), .emptyStdin)
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
+        assertTrue(third.isFloating)
+    }
+}

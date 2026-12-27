@@ -141,6 +141,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
 
     "default-root-container-layout": Parser(\.defaultRootContainerLayout, parseLayout),
     "default-root-container-orientation": Parser(\.defaultRootContainerOrientation, parseDefaultContainerOrientation),
+    "enable-auto-tiling": Parser(\.enableAutoTiling, parseBool),
     "default-windows-insertion-point": Parser(\.defaultWindowsInsertionPoint, parseWindowsInsertionPoint),
 
     "experimental-native-tabs": Parser(\.experimentalNativeTabs, parseBool),

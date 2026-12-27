@@ -379,6 +379,28 @@ The tree structure can be changed with three commands:
 New windows are inserted into the tree right after the most recently used window.
 Set `default-windows-insertion-point = 'before-the-mru-window'` to insert them right before it.
 
+[#auto-tiling]
+=== Automatic tiling
+
+Set `enable-auto-tiling = true` to automatically split tiles when opening windows.
+The default is `false`, which preserves insertion into the existing container.
+
+The first two windows follow the container's orientation. When the most recently focused window belongs to a `tiles`
+container with two or more children, a new window splits that tile. If a floating window is focused, the most recently
+focused tile is split.
+
+The tile is split along its longer side: a tile that is wider than tall is split side by side, a tile that is taller
+than wide is stacked. For example, on a regular monitor two side-by-side windows become a full-height window next to
+two vertically stacked windows, while on an ultrawide monitor they become three columns.
+`default-windows-insertion-point` controls which half the new window takes: the right or bottom one by default,
+the left or top one with `'before-the-mru-window'`.
+
+The split preserves the tile's share of its parent and divides it equally between the two windows.
+Both normalizations can stay enabled. Accordion containers keep their existing insertion behavior.
+Window detection rules and restored window positions still take precedence.
+
+Changing the setting does not rearrange existing windows.
+
 [#layouts]
 === Layouts
 
