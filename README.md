@@ -1,40 +1,54 @@
-# AeroSpace
+# AeroSpacer
 
-AeroSpace is an i3-like tiling window manager for macOS
+AeroSpacer is an i3-like tiling window manager for macOS.
 
-Docs:
-- [AeroSpace Guide](https://nikitabobko.github.io/AeroSpace/guide)
-- [AeroSpace Commands](https://nikitabobko.github.io/AeroSpace/commands)
-- [AeroSpace Goodies](https://nikitabobko.github.io/AeroSpace/goodies)
+Fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace) by Nikita Bobko and contributors, licensed under the [MIT License](./legal/LICENSE.txt).
 
 ## Key features
 
-- Tiling window manager based on a [tree paradigm](https://nikitabobko.github.io/AeroSpace/guide#tree)
-- [i3](https://i3wm.org/) inspired
-- Fast workspaces switching without animations and without the necessity to disable SIP
-- AeroSpace employs its [own emulation of virtual workspaces](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces) instead of relying on native macOS Spaces due to [their considerable limitations](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces)
-- Plain text configuration (dotfiles friendly). See: [default-config.toml](https://nikitabobko.github.io/AeroSpace/guide#default-config)
-- CLI first (manpages and shell completion included)
-- Doesn't require disabling SIP (System Integrity Protection)
-- [Proper multi-monitor support](https://nikitabobko.github.io/AeroSpace/guide#multiple-monitors) (i3-like paradigm)
+- Tree-based tiling window management inspired by [i3](https://i3wm.org/)
+- Fast virtual workspace emulation without relying on native macOS Spaces
+- Does not require disabling SIP (System Integrity Protection)
+- Plain-text TOML configuration
+- CLI-first interface with manpages and shell completions
+- Multi-monitor support
 
-## Installation
+## Install
 
-Install via [Homebrew](https://brew.sh/) to get autoupdates (Preferred)
+Build from source on macOS using Xcode and [mise](https://mise.jdx.dev):
 
-```
-brew install --cask nikitabobko/tap/aerospace
-```
+1. Install Xcode from the Mac App Store and install mise (`brew install mise`).
+2. Trust and install the pinned toolchain and tools from the repository root:
+   ```bash
+   mise trust && mise install --locked
+   ```
+3. To build a release app bundle (`AeroSpacer.app`), create a self-signed code-signing certificate named `aerospace-codesign-certificate` in `Keychain Access.app` (see [dev-docs/development.md](./dev-docs/development.md)).
+4. Build and install:
+   ```bash
+   ./install-from-sources.sh
+   ```
+   This runs `./build-release.sh` (which also builds docs and shell completions, requiring Ruby/Bundler and Rust/fish) and installs it locally as the `aerospace-dev` Homebrew cask via `brew-install-path`.
+   For a debug build without Xcode or a signing certificate, run `./build-debug.sh` and `./run-debug.sh` (prefix commands with `mise exec --` if mise is not activated in your shell).
 
-In multi-monitor setup please make sure that monitors [are properly arranged](https://nikitabobko.github.io/AeroSpace/guide#proper-monitor-arrangement).
+AeroSpacer is not notarized by Apple.
 
-Other installation options: https://nikitabobko.github.io/AeroSpace/guide#installation
+## Usage
 
-## Development
+- Configuration file: `~/.aerospace.toml` (or `${XDG_CONFIG_HOME}/aerospace/aerospace.toml`)
+- CLI binary: `aerospace`
 
-A notes on how to setup the project, build it, how to run the tests, etc. can be found here: [dev-docs/development.md](./dev-docs/development.md)
+Documentation in this repository:
+
+- [Guide](./docs/guide.adoc)
+- [Commands](./docs/commands.adoc)
+- [Goodies](./docs/goodies.adoc)
+- [Default config](./docs/config-examples/default-config.toml)
 
 ## macOS compatibility
 
-* AeroSpace binary runs on: macOS 13+
-* AeroSpace build from sources is guaranteed on: macOS 15+ (it's the minimum version that we build on CI)
+- Runs on macOS 13+
+- Builds from source on macOS 15+
+
+## Development
+
+See [dev-docs/development.md](./dev-docs/development.md) for setup, build scripts, and testing notes.
