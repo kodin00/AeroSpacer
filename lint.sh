@@ -7,5 +7,4 @@ if grep -E '( Task\.init| Task\s*\{| Task\()' -r ./Sources; then
     exit 1
 fi
 
-./script/install-dep.sh --swiftlint
-./.deps/swiftlint/swiftlint lint --quiet
+swiftlint lint --quiet
