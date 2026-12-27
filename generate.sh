@@ -20,6 +20,7 @@ if ! cmp -s -- .swap-Package.swift Package.swift; then mv -- .swap-Package.swift
 
 ./script/generate-cmd-help.sh
 ./script/generate-subcommand-descriptions.sh
+./script/generate-commands-adoc.sh
 
 if test $generate_xcodeproj = 1; then
     export XCODEGEN_SWIFT_VERSION=$SWIFT_LANGAUGE_VERSION
