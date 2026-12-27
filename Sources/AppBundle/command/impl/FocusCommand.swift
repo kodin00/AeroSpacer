@@ -78,8 +78,31 @@ struct FocusCommand: Command {
                     }
                 }
                 return .from(bool: windows[targetIndex].focusWindow())
+            case .containerRelative(let nextPrev):
+                guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
+                return focusContainerRelative(window, nextPrev, io)
         }
     }
+}
+
+/// Cycles through the windows of the parent container. Nested containers are skipped
+@MainActor private func focusContainerRelative(_ window: Window, _ nextPrev: ContainerNextPrev, _ io: CmdIo) -> BinaryExitCode {
+    guard let (parent, _) = window.nearestAliveTilingParent() else {
+        return .fail(io.err("Window \(window.windowId) isn't in a tiling container"))
+    }
+    let windows: [Window] = parent.inhabitedChildren.compactMap {
+        switch $0.tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
+            case .window(let window): window
+            case .tilingContainer: nil
+        }
+    }
+    guard let currentIndex = windows.firstIndex(of: window) else { return .fail(io.err(bugPrompt())) }
+    let targetIndex = switch nextPrev {
+        case .containerNext: currentIndex + 1
+        case .containerPrev: currentIndex - 1
+    }
+    guard let windowToFocus = windows.get(wrappingIndex: targetIndex) else { return .fail(io.err(bugPrompt())) }
+    return .from(bool: windowToFocus.focusWindow())
 }
 
 @MainActor private func hitWorkspaceBoundaries(
