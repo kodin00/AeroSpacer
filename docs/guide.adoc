@@ -409,9 +409,8 @@ While in a `v_accordion`, you can navigate the windows using the `focus (up|down
 
 Accordion padding is configurable via `accordion-padding` option.
 It accepts an integer in points (for example `accordion-padding = 30`), or a percentage string
-(for example `accordion-padding = '15%'`). Percentages are relative to the monitor's visible width
-for horizontal accordions and visible height for vertical accordions. The supported range is 0% to 50%;
-in nested accordions the resulting padding is limited to half the container's dimension.
+(for example `accordion-padding = '15%'`). Percentages are relative to the width of the accordion container
+for horizontal accordions, and to its height for vertical accordions. The supported range is 0% to 40%.
 
 [#single-window-max-aspect-ratio]
 === Limit the width of a single window
