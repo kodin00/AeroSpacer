@@ -66,7 +66,7 @@ import Common
         case .floatingWindowsContainer:
             window.bindAsFloatingWindow(to: workspace)
         case .tilingContainer:
-            relayoutResult = try await window.relayoutWindow(on: workspace, cm, forceTile: true)
+            relayoutResult = try await window.relayoutWindow(on: workspace, cm, forceTile: true, autoTile: true)
         case .macosPopupWindowsContainer: // Since the window was minimized/fullscreened it was mistakenly detected as popup. Relayout the window
             relayoutResult = try await window.relayoutWindow(on: workspace, cm)
         case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer: // wtf case, should never be possible. But If encounter it, let's just re-layout window

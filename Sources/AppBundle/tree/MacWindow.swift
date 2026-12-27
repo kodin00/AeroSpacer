@@ -25,19 +25,15 @@ final class MacWindow: Window {
     static func getOrRegister(windowId: OpaqueWindowId, macApp: MacApp) async throws -> MacWindow? {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
-        let data = try await unbindAndGetBindingDataForNewWindow(
-            windowId,
-            macApp,
-            isStartup
-                ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
-                : globalFocus.workspace,
-            window: nil,
-            .cancellable,
-        )
-        guard let data = data.valueOrNilIfTimeout else { return nil }
+        let workspace = isStartup
+            ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
+            : globalFocus.workspace
+        guard let windowType = try await macApp.getWindowType(windowId, .cancellable).valueOrNilIfTimeout else { return nil }
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
+        // Must be inside the atomic section because auto tiling may create a container for the new window
+        let data = unbindAndGetBindingDataForNewWindow(windowType, workspace, window: nil)
         let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         window.isAwaitingOnWindowDetected = true
         allWindowsMap[windowId] = window
@@ -235,47 +231,43 @@ final class MacWindow: Window {
 }
 
 extension Window {
+    /// - Parameter autoTile: enable-auto-tiling. The window (re)enters the tiling tree the same way as a new window
     @MainActor
-    func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws -> ResOrTimeout<Void> {
-        let data: ResOrTimeout<BindingData> = forceTile
-            ? .res(unbindAndGetBindingDataForNewTilingWindow(workspace, window: self))
-            : try await unbindAndGetBindingDataForNewWindow(self.asMacWindow().windowId, self.asMacWindow().macApp, workspace, window: self, cm)
-        guard let data = data.valueOrNilIfTimeout else { return .timeout }
+    func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false, autoTile: Bool = false) async throws -> ResOrTimeout<Void> {
+        let data: BindingData
+        if forceTile {
+            data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self, autoTile: autoTile)
+        } else {
+            guard let windowType = try await asMacWindow().macApp.getWindowType(windowId, cm).valueOrNilIfTimeout else { return .timeout }
+            data = unbindAndGetBindingDataForNewWindow(windowType, workspace, window: self)
+        }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         return .res(())
     }
 }
 
-// The function is private because it's unsafe. It leaves the window in unbound state
-@MainActor
-private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ macApp: MacApp, _ workspace: Workspace, window: Window?, _ cm: CancellationMode) async throws -> ResOrTimeout<BindingData> {
-    let windowLevel = try await macApp.getWindowLevel(windowId, cm)
-    return try await macApp.getAxUiElementWindowType(windowId, windowLevel, cm).map { windowType in
-        switch windowType {
-            case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-            case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-            case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)
-        }
+extension MacApp {
+    @MainActor
+    fileprivate func getWindowType(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> ResOrTimeout<AxUiElementWindowType> {
+        try await getAxUiElementWindowType(windowId, getWindowLevel(windowId, cm), cm)
     }
 }
 
 // The function is private because it's unsafe. It leaves the window in unbound state
 @MainActor
-private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
-    window?.unbindFromParent() // It's important to unbind to get correct data from below
-    if let (tilingParent, index) = workspace.mostRecentWindowRecursive?.nearestAliveTilingParent() {
-        let index = switch config.defaultWindowsInsertionPoint {
-            case .afterTheMruWindow: index + 1
-            case .beforeTheMruWindow: index
-        }
-        return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index)
-    } else {
-        return BindingData(
-            parent: workspace.rootTilingContainer,
-            adaptiveWeight: WEIGHT_AUTO,
-            index: INDEX_BIND_LAST,
-        )
+private func unbindAndGetBindingDataForNewWindow(_ windowType: AxUiElementWindowType, _ workspace: Workspace, window: Window?) -> BindingData {
+    switch windowType {
+        case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window, autoTile: window == nil)
     }
+}
+
+// The function is private because it's unsafe. It leaves the window in unbound state
+@MainActor
+private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?, autoTile: Bool) -> BindingData {
+    window?.unbindFromParent() // It's important to unbind to get correct data from below
+    return workspace.prepareTilingWindowInsertion(autoTile: autoTile)
 }
 
 @MainActor

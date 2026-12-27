@@ -53,6 +53,10 @@ default-root-container-orientation = 'auto'
 # Possible values: after-the-mru-window|before-the-mru-window
 default-windows-insertion-point = 'after-the-mru-window'
 
+# Split the most recent tile (along its longer side) instead of adding one more sibling
+# See: https://nikitabobko.github.io/AeroSpace/guide#auto-tiling
+enable-auto-tiling = false
+
 # Mouse follows focus when focused monitor changes
 # Drop it from your config, if you don't like this behavior
 # See https://nikitabobko.github.io/AeroSpace/guide#on-focus-changed-callbacks

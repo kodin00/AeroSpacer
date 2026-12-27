@@ -41,6 +41,7 @@ struct Config: Withable {
     var _nonEmptyWorkspacesRootContainersLayoutOnStartup: Void = ()
     var defaultRootContainerLayout: Layout = .tiles
     var defaultRootContainerOrientation: DefaultContainerOrientation = .auto
+    var enableAutoTiling: Bool = false
     var experimentalNativeTabs: Bool = false
     var defaultWindowsInsertionPoint: WindowsInsertionPoint = .afterTheMruWindow
     var startAtLogin: Bool = false

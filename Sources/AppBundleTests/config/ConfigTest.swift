@@ -734,6 +734,17 @@ struct ConfigTest {
         )
     }
 
+    @Test func testParseEnableAutoTiling() {
+        assertEquals(parseConfig("").config.enableAutoTiling, false)
+        assertEquals(defaultConfig.enableAutoTiling, false)
+        let enabled = parseConfig("enable-auto-tiling = true")
+        assertEquals(enabled.errors, [])
+        assertEquals(enabled.config.enableAutoTiling, true)
+        assertEquals(parseConfig("enable-auto-tiling = 'true'").strErrors, [
+            "[ERROR] enable-auto-tiling: Expected type is 'Bool'. But actual type is 'String'",
+        ])
+    }
+
     @Test func testDeprecatedIndentForNestedContainers() {
         let errors = parseConfig(
             """

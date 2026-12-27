@@ -68,11 +68,18 @@ func moveWindowToWorkspace(
                 .succ(io.err("\(nodeDescription) already belongs to workspace '\(targetWorkspace.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
         }
     }
-    // With --parent, the window is always a tiling window, so its parent container goes to the root tiling container
-    let targetContainer: NonLeafTreeNodeObject = window.isFloating
-        ? targetWorkspace.floatingWindowsContainer
-        : targetWorkspace.rootTilingContainer
-    node.bind(to: targetContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    if window.isFloating {
+        window.bind(to: targetWorkspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    } else if node == window, let split = targetWorkspace.prepareAutoTilingSplit() {
+        window.bind(to: split.parent, adaptiveWeight: split.adaptiveWeight, index: split.index)
+    } else {
+        // With --parent, the window is always a tiling window, so its parent container goes to the root tiling container
+        node.bind(to: targetWorkspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    }
+    if config.enableAutoTiling && !targetWorkspace.isVisible {
+        // The rect from the old workspace must not affect how the tile is split before its next layout
+        window.lastAppliedLayoutPhysicalRect = nil
+    }
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }
 
