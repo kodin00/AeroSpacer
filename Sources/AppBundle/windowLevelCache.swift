@@ -7,16 +7,21 @@ import Foundation
 
 @MainActor func getWindowLevel(forNativeId windowId: UInt32, _ cm: CancellationMode) async throws -> MacOsWindowLevel? {
     if let existing = cache[windowId] { return existing }
+    return try await refreshWindowLevels(cm)[windowId]
+}
+
+/// Keys are native window ids
+@MainActor func refreshWindowLevels(_ cm: CancellationMode) async throws -> [UInt32: MacOsWindowLevel] {
     if let wip {
         try await wip.await(cm)
-        return cache[windowId]
+        return cache
     }
     let latch = AwaitableOneTimeBroadcastLatch()
     defer { await latch.signalToAll() }
     wip = latch
     cache = await computeCache()
     wip = nil
-    return cache[windowId]
+    return cache
 }
 
 @concurrent private func computeCache() async -> [UInt32: MacOsWindowLevel] {

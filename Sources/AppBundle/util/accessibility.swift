@@ -327,6 +327,12 @@ enum Ax {
         key: kAXWindowsAttribute,
         getter: { ($0 as? NSArray)?.compactMap(windowOrNil).map { ($0.windowId, $0.ax.cast) } ?? [] },
     )
+    /// Unlike 'windowsAttr', it doesn't filter out AX elements without window id.
+    /// The only intended use case is 'debug-windows' command. https://github.com/nikitabobko/AeroSpace/issues/1235
+    static let windowsWithoutFilteringAttr = ReadableAttrImpl<[AXUIElement]>(
+        key: kAXWindowsAttribute,
+        getter: { ($0 as? NSArray)?.map { $0 as! AXUIElement } },
+    )
     static let focusedWindowAttr = ReadableAttrImpl<WindowIdAndAxUiElementMock>(
         key: kAXFocusedWindowAttribute,
         getter: windowOrNil,

@@ -6,7 +6,11 @@ public struct DebugWindowsCmdArgs: CmdArgs {
         help: debug_windows_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--app-bundle-id": singleValueSubArgParser(\.appBundleId, "<app-bundle-id>", Res.success),
         ],
         posArgs: [],
+        conflictingFlags: [["--window-id", "--app-bundle-id"]],
     )
+
+    public var appBundleId: String?
 }

@@ -371,6 +371,47 @@ final class MacApp: AbstractApp {
         } ?? [:]
     }
 
+    /// Unlike 'dumpWindowAxInfo', it also dumps AX windows that are not registered, and AX windows without window id.
+    /// The only intended use case is 'debug-windows' command. https://github.com/nikitabobko/AeroSpace/issues/1235
+    func dumpAllWindowsAxInfo(
+        _ windowLevels: [UInt32: MacOsWindowLevel],
+        _ cm: CancellationMode,
+    ) async throws -> ResOrTimeout<[(nativeWindowId: UInt32?, dump: [String: Json])]> {
+        try await thread?.runInLoop(cm) { [nsApp, axApp, windows, appId] job in
+            let app = axApp.threadGuarded
+            func dumpWindow(_ nativeWindowId: UInt32?, _ ax: AXUIElement) -> [String: Json] {
+                let windowLevel = nativeWindowId.flatMap { windowLevels[$0] }
+                return dumpAxRecursive(ax, .window) + dumpWindowType(
+                    isWindow: ax.isWindowHeuristic(axApp: app, appId, nsApp.activationPolicy, windowLevel),
+                    isDialog: ax.isDialogHeuristic(appId, windowLevel),
+                )
+            }
+
+            guard case .res(let axWindows) = app.getIndividual(Ax.windowsWithoutFilteringAttr) else { return .timeout }
+            var result: [(nativeWindowId: UInt32?, dump: [String: Json])] = []
+            var enumeratedIds: Set<UInt32> = []
+            for ax in axWindows ?? [] {
+                try job.checkCancellation()
+                switch ax.containingNativeWindowId() {
+                    case .res(let id?):
+                        enumeratedIds.insert(id)
+                        result.append((id, dumpWindow(id, ax)))
+                    case .res(nil):
+                        let failure: [String: Json] = ["Aero.debug.windowIdFailed": .string("The AX window doesn't have window id. AeroSpace ignores such AX windows")]
+                        result.append((nil, dumpWindow(nil, ax) + failure))
+                    case .timeout:
+                        result.append((nil, dumpWindow(nil, ax) + ["Aero.debug.windowIdFailed": .string("timeout")]))
+                }
+            }
+            // Registered windows that are not enumerated in kAXWindowsAttribute (e.g. windows on inactive macOS Spaces)
+            for (id, window) in windows.threadGuarded.sorted(by: { $0.key < $1.key }) where !enumeratedIds.contains(id) {
+                try job.checkCancellation()
+                result.append((id, dumpWindow(id, window.ax) + ["Aero.debug.absentInAxWindowsAttr": .bool(true)]))
+            }
+            return .res(result)
+        } ?? .res([])
+    }
+
     func dumpAppAxInfo(_ cm: CancellationMode) async throws -> [String: Json] {
         try await thread?.runInLoop(cm) { [axApp] job in
             dumpAxRecursive(axApp.threadGuarded, .app)

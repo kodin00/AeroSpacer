@@ -21,7 +21,7 @@ aerospace -h;
 
     | cycle-size [--axis <resize_axis>] <size>... [--axis <resize_axis>]
 
-    | debug-windows [--window-id <window_id>]
+    | debug-windows [--window-id <window_id>|--app-bundle-id <app_bundle_id>]
 
     | echo [--stderr|--window <window_id>]... --
 
