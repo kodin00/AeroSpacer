@@ -7,6 +7,13 @@ enum AxHitTestResult {
     case noWindow
     /// Nothing is known about the point. E.g. the app under the point doesn't respond
     case failed
+
+    @MainActor var managedWindow: Window? {
+        switch self {
+            case .window(let nativeWindowId, let pid): Window.get(byNativeId: nativeWindowId, pid: pid)
+            case .noWindow, .failed: nil
+        }
+    }
 }
 
 /// Finds the topmost window at the point, no matter if AeroSpace manages it or not
