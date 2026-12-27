@@ -38,7 +38,7 @@ func runHeavyCompleteRefreshSession(
             if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }
             // updateFocusCache reveals a focused window's workspace, so inspect visibility first.
             let shouldOptimisticallyPreLayout =
-                optimisticallyPreLayoutWorkspaces && (nativeFocused?.nodeWorkspace.map { !$0.isVisible } ?? true)
+                optimisticallyPreLayoutWorkspaces && isPreLayoutUseful(event, nativeFocused: nativeFocused)
             updateFocusCache(nativeFocused)
 
             if shouldLayoutWorkspaces && shouldOptimisticallyPreLayout {
@@ -62,6 +62,17 @@ func runHeavyCompleteRefreshSession(
         case .success(()): break
         case .failure(let err as CancellationError): check(assumeCancellable, "Non cancellable refresh session was canceled: \(err) (\(type(of: err)))")
         case .failure(let err): die("Illegal error: \(err)")
+    }
+}
+
+/// If an app is activated on a visible workspace, then there is nothing to reveal. The layout after the refresh is enough.
+///
+/// Other events need the layout regardless of the visibility. E.g. after a drag with mouse, windows must snap back immediately
+@MainActor
+func isPreLayoutUseful(_ event: RefreshSessionEvent, nativeFocused: Window?) -> Bool {
+    switch event {
+        case .globalObserver: nativeFocused?.nodeWorkspace?.isVisible != true
+        default: true
     }
 }
 
