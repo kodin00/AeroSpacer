@@ -40,12 +40,14 @@ struct ClosedWindowsCacheTest {
     @Test func testFrozenWorkspaceCapturesExistingContainers() {
         let workspace = Workspace.getOrCreate(byName: name)
         let floating = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        floating.isSticky = true
         let hidden = TestWindow.new(id: 2, parent: workspace.macOsNativeHiddenAppsWindowsContainer)
         let fullscreen = TestWindow.new(id: 3, parent: workspace.macOsNativeFullscreenWindowsContainer)
 
         let frozen = FrozenWorkspace(workspace)
 
         #expect(frozen.floatingWindows.map(\.id) == [floating.windowId])
+        #expect(frozen.floatingWindows.map(\.isSticky) == [true])
         #expect(frozen.macosUnconventionalWindows.map(\.id) == [hidden.windowId, fullscreen.windowId])
     }
 

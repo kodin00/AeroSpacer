@@ -95,11 +95,11 @@ struct FrozenWorkspace: Sendable {
             _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
                 .singleOrNil()?
                 .bindWorkspace(workspace)
-            for frozenWindow in frozenWorkspace.floatingWindows {
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
-            }
-            for frozenWindow in frozenWorkspace.macosUnconventionalWindows { // Will get fixed by normalizations
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
+            // macosUnconventionalWindows will get fixed by normalizations
+            for frozenWindow in frozenWorkspace.floatingWindows + frozenWorkspace.macosUnconventionalWindows {
+                guard let window = MacWindow.get(byId: frozenWindow.id) else { continue }
+                window.bindAsFloatingWindow(to: workspace)
+                window.isSticky = frozenWindow.isSticky
             }
             let prevRoot = workspace.rootTilingContainer // Save prevRoot into a variable to avoid it being garbage collected earlier than needed
             let potentialOrphans = prevRoot.allLeafWindowsRecursive

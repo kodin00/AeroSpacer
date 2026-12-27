@@ -54,6 +54,7 @@ func runHeavyCompleteRefreshSession(
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
             returnIgnoredNativeFocus()
+            moveStickyWindowsToVisibleWorkspaces()
             normalizeContainers() // normalizeLayoutReason might have attached and detached windows
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }
@@ -129,6 +130,7 @@ func refreshModel_nonCancellable() async {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
         reconcileMonitors() // Must go first. Light sessions and refresh() must not see stale monitors
+        moveStickyWindowsToVisibleWorkspaces() // Must go before the callbacks. It might change the focus of empty workspaces
         Workspace.garbageCollectUnusedWorkspaces()
         checkOnMonitorsChanged()
         await checkOnFocusChangedCallbacks_nonCancellable()

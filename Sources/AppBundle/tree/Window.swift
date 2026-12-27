@@ -12,6 +12,8 @@ open class Window: TreeNode, Hashable {
     var isAwaitingOnWindowDetected: Bool = false
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
+    /// Affects only floating windows. See: moveStickyWindowsToVisibleWorkspaces
+    var isSticky: Bool = false
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
 

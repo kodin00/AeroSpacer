@@ -39,9 +39,11 @@ struct FrozenContainer: Sendable {
 struct FrozenWindow: Sendable {
     let id: OpaqueWindowId
     let weight: CGFloat
+    let isSticky: Bool
 
     @MainActor init(_ window: Window) {
         id = window.windowId
+        isSticky = window.isSticky
         weight = getWeightOrNil(window) ?? 1
     }
 }
