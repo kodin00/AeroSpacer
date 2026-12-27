@@ -132,6 +132,47 @@ struct AutoTilingTest {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(2), .window(4)]))
     }
 
+    @Test func testMovingWindowToWorkspaceSplitsMostRecentTile() async {
+        let target = Workspace.getOrCreate(byName: "b")
+        let first = openWindow(1, on: target)
+        openWindow(2, on: target)
+        assertTrue(first.focusWindow())
+        let source = Workspace.getOrCreate(byName: "a")
+        let moved = openWindow(3, on: source)
+        assertTrue(moved.focusWindow())
+
+        await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        target.normalizeContainers()
+        assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([
+            .v_tiles([.window(1), .window(3)]), .window(2),
+        ]))
+        assertTrue(source.isEffectivelyEmpty)
+    }
+
+    @Test func testMovingWindowToWorkspaceWithSingleTileKeepsSiblingInsertion() async {
+        let target = Workspace.getOrCreate(byName: "b")
+        openWindow(1, on: target)
+        let moved = openWindow(2, on: Workspace.getOrCreate(byName: "a"))
+        assertTrue(moved.focusWindow())
+
+        await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        target.normalizeContainers()
+        assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
+    }
+
+    @Test func testMovingWindowToWorkspaceDoesNotSplitWhenDisabled() async {
+        config.enableAutoTiling = false
+        let target = Workspace.getOrCreate(byName: "b")
+        openWindow(1, on: target)
+        openWindow(2, on: target)
+        let moved = openWindow(3, on: Workspace.getOrCreate(byName: "a"))
+        assertTrue(moved.focusWindow())
+
+        await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        target.normalizeContainers()
+        assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
+    }
+
     @Test func testRetilingExistingWindowDoesNotSplit() async throws {
         let workspace = Workspace.getOrCreate(byName: "a")
         openWindow(1, on: workspace)

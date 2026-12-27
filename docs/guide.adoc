@@ -400,6 +400,9 @@ The split preserves the tile's share of its parent and divides it equally betwee
 Both normalizations can stay enabled. Accordion containers keep their existing insertion behavior.
 Window detection rules and restored window positions still take precedence.
 
+Moving a tiled window to another workspace or monitor (`move-node-to-workspace`, `move-node-to-monitor`) splits the most
+recently focused tile of the target workspace in the same way.
+Moving windows inside a workspace (`move`) and moving them with mouse don't trigger automatic splitting.
 Changing the setting does not rearrange existing windows.
 
 [#layouts]
