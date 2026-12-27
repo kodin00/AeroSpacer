@@ -135,6 +135,23 @@ Working with binding modes consists of two parts:
     equal = 'resize smart +50'
 ----
 
+[#double-tap-bindings]
+=== Double-tap a modifier
+
+Repeat a modifier to bind a command to a double tap of that modifier: `alt-alt`, `cmd-cmd`, `ctrl-ctrl`, or `shift-shift`.
+
+[source,toml]
+----
+[mode.main.binding]
+    alt-alt = 'workspace-back-and-forth'
+----
+
+* Both taps must be quick (350 milliseconds). Holding the modifier isn't a tap.
+* Any other key, modifier or mouse button in between cancels the double tap.
+* The left and the right key of the same modifier are not distinguished.
+* The modifier still reaches the focused application.
+* Double-tap bindings don't work while macOS Secure Input is active (e.g. in password fields).
+
 [#keybindings-disabled-for-frontmost-apps]
 === Disable keybindings for certain apps
 
