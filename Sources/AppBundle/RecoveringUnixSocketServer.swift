@@ -2,6 +2,9 @@ import Common
 import Foundation
 import Network
 
+private let minRetryDelay: Duration = .milliseconds(100)
+private let maxRetryDelay: Duration = .seconds(5)
+
 @MainActor final class RecoveringUnixSocketServer {
     private let path: String
     private let onConnection: @Sendable (NWConnection) -> Void
@@ -10,6 +13,10 @@ import Network
     private var socketIdentity: [FileAttributeKey: NSNumber]?
     private var retry: Task<Void, Never>?
     private var running = false
+    // Recovery can be blocked for long, e.g. when another process owns the pathname.
+    // Retry less and less often, and log only the first failure
+    private var retryDelay = minRetryDelay
+    private var isFailureLogged = false
 
     init(path: String, onConnection: @escaping @Sendable (NWConnection) -> Void) {
         self.path = path
@@ -57,9 +64,13 @@ import Network
                 switch state {
                     case .ready:
                         self.socketIdentity = self.identity()
+                        if self.socketIdentity != nil {
+                            self.retryDelay = minRetryDelay
+                            self.isFailureLogged = false
+                        }
                         self.watchSocket()
                     case .failed(let error):
-                        NSLog("AeroSpace socket listener failed: %@", String(describing: error))
+                        self.logFailureOnce("AeroSpace socket listener failed: \(error)")
                         self.cancelWatcher()
                         candidate.cancel()
                     case .cancelled:
@@ -115,10 +126,18 @@ import Network
         if socketIdentity == nil || identity() != socketIdentity { listener?.cancel() }
     }
 
+    private func logFailureOnce(_ msg: String) {
+        if isFailureLogged { return }
+        isFailureLogged = true
+        NSLog("%@", msg)
+    }
+
     private func scheduleBind() {
         retry?.cancel()
+        let delay = retryDelay
+        retryDelay = min(retryDelay * 2, maxRetryDelay)
         retry = Task.startUnstructured { @MainActor [weak self] in
-            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            do { try await Task.sleep(for: delay) } catch { return }
             guard let self, self.running, self.listener == nil else { return }
             // Do not unlink a replacement endpoint or unrelated file. Wait until
             // the pathname is available rather than take another owner's socket.
@@ -127,7 +146,7 @@ import Network
                 return
             }
             do { try self.bind() } catch {
-                NSLog("AeroSpace socket rebind failed: %@", String(describing: error))
+                self.logFailureOnce("AeroSpace socket rebind failed: \(error)")
                 self.scheduleBind()
             }
         }
