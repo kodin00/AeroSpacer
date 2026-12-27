@@ -277,6 +277,90 @@ struct FocusCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
+    @Test func testParseContainerRelative() {
+        testParseSingleCommandSucc("focus container-next", FocusCmdArgs(rawArgs: [], containerNextPrev: .containerNext))
+        testParseSingleCommandSucc(
+            "focus --ignore-floating container-prev",
+            FocusCmdArgs(rawArgs: [], containerNextPrev: .containerPrev).with(\.floatingAsTiling, false),
+        )
+        for flag in ["--wrap-around", "--boundaries workspace", "--boundaries-action fail", "--window-id 1", "--dfs-index 1"] {
+            assertEquals(
+                parseCommand("focus container-next \(flag)").errorOrNil,
+                "(container-next|container-prev) only supports --ignore-floating",
+            )
+        }
+    }
+
+    @Test func testFocusContainerRelative() async {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                $0.layout = .accordion
+                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+                TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply { // Nested containers are skipped
+                    TestWindow.new(id: 3, parent: $0)
+                    TestWindow.new(id: 4, parent: $0)
+                }
+                TestWindow.new(id: 5, parent: $0)
+                TestWindow.new(id: 6, parent: $0)
+            }
+        }
+
+        await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 5)
+        await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 6)
+        await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await parseCommand("focus container-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 6)
+    }
+
+    @Test func testFocusContainerRelative_singleWindowIsNoop() async {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
+            }
+        }
+
+        let result = await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+    }
+
+    @Test func testFocusContainerRelative_closedWindows() async {
+        config.enableNormalizationFlattenContainers = true
+
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
+            // Without the closed window it would have been flattened
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
+                assertEquals(TestWindow.new(id: 4, parent: $0).focusWindow(), true)
+                $0.lifeStatus = .mustBeFlattened
+            }
+        }
+
+        await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await parseCommand("focus container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 4)
+    }
+
+    @Test func testFocusContainerRelative_floatingWindow() async {
+        Workspace.getOrCreate(byName: name).apply {
+            TestWindow.new(id: 1, parent: $0.rootTilingContainer)
+            assertEquals(TestWindow.new(id: 2, parent: $0.floatingWindowsContainer).focusWindow(), true)
+        }
+
+        let result = await parseCommand("focus --ignore-floating container-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertEquals(result.stderr, ["Window 2 isn't in a tiling container"])
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+    }
+
     @Test func testFocusDfsRelative() async {
         Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
