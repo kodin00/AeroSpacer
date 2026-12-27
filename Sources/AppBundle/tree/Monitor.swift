@@ -26,7 +26,8 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
 @MainActor func gcMonitors(_ monitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
     // NSScreen.screens can be empty for a moment during display reconfiguration. Keep the last known monitors
     if monitorInfos.isEmpty { return }
-    var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+    // Several screens can briefly share the same origin during display reconfiguration. Take any of them
+    var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).compactMapValues(\.first)
 
     var oldPointToMonitor = pointToMonitor
     pointToMonitor = [:]

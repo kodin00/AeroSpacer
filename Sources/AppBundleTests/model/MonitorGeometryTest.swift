@@ -35,6 +35,19 @@ struct MonitorGeometryTest {
         let unknownMonitor = ResizedMonitorInfo(rect: Rect(topLeftX: 3000, topLeftY: 0, width: 1728, height: 1117))
         assertTrue(unknownMonitor.toMonitorOrRearrangeMonitors() === monitor)
     }
+
+    @Test func testScreensWithTheSameOriginAreOneMonitor() {
+        let workspace = globalFocus.workspace
+        defer { gcMonitors() }
+
+        gcMonitors([
+            ResizedMonitorInfo(rect: Rect(topLeftX: 0, topLeftY: 0, width: 1728, height: 1117)),
+            ResizedMonitorInfo(rect: Rect(topLeftX: 0, topLeftY: 0, width: 3000, height: 1200)),
+        ])
+
+        assertEquals(Monitor.all.count, 1)
+        assertEquals(workspace.workspaceMonitorInfo.rect.width, 1728)
+    }
 }
 
 private struct ResizedMonitorInfo: MonitorInfo {
