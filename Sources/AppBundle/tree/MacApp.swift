@@ -247,12 +247,14 @@ final class MacApp: AbstractApp {
                    landedNativeId != targetNativeId
                 {
                     let landedOpaqueId = self.opaqueWindowId(of: landedNativeId)
-                    let isPopup = landedOpaqueId.flatMap { Window.get(byId: $0)?.parent is MacosPopupWindowsContainer } == true
+                    let landedWindow = landedOpaqueId.flatMap { Window.get(byId: $0) }
+                    let isPopup = landedWindow?.parent is MacosPopupWindowsContainer
                     if !isPopup,
                        NativeFocusReboundGuard.shared.consumeReassertionIfPending(
                            targetWindowId: windowId,
                            pid: self.pid,
                            observedSiblingWindowId: landedOpaqueId,
+                           isSiblingOnTargetWorkspace: landedWindow?.visualWorkspace == globalFocus.workspace,
                            globalFocusedWindowId: globalFocus.windowOrNil?.windowId,
                            isTargetWindowAliveAndVisible: NativeFocusReboundGuard.isTargetWindowAliveAndVisible,
                            isMouseButtonDown: NativeFocusReboundGuard.isAnyMouseButtonDown,

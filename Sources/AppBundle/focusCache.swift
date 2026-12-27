@@ -32,6 +32,7 @@ func applyFocusCacheObservation(
         isTargetWindowAliveAndVisible: NativeFocusReboundGuard.isTargetWindowAliveAndVisible,
         isMouseButtonDown: NativeFocusReboundGuard.isAnyMouseButtonDown,
         isInitialFocusInFlight: MacApp.isInitialFocusJobInFlight,
+        isNativeFocusOnTargetWorkspace: nativeFocused?.visualWorkspace == globalFocus.workspace,
     )
     applyFocusCacheObservation(
         decision: decision,

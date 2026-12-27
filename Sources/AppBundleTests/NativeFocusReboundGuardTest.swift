@@ -610,4 +610,49 @@ struct NativeFocusReboundGuardTest {
         assertEquals(adopted, 1)
         assertEquals(reasserted, [windowB])
     }
+
+    @Test func testSiblingOnTargetWorkspaceIsAdopted() {
+        let t0 = ContinuousClock.now
+        let sibling = OpaqueWindowId(1)
+        let target = OpaqueWindowId(2)
+
+        func observe(_ guardState: inout NativeFocusReboundGuard, lastKnown: OpaqueWindowId) -> NativeFocusObservationDecision {
+            guardState.observeNativeFocus(
+                nativeFocusedWindowId: sibling,
+                nativeFocusedPid: 100,
+                lastKnownNativeFocusedWindowId: lastKnown,
+                globalFocusedWindowId: target,
+                isTargetWindowAliveAndVisible: { _ in true },
+                isMouseButtonDown: false,
+                isNativeFocusOnTargetWorkspace: true,
+                now: t0 + .milliseconds(100),
+            )
+        }
+
+        // The focus moved from the target to the sibling
+        var movedGuard = NativeFocusReboundGuard()
+        movedGuard.arm(targetWindowId: target, pid: 100, now: t0)
+        assertEquals(observe(&movedGuard, lastKnown: target), .adoptNormally)
+        assertFalse(movedGuard.isPending(targetWindowId: target, pid: 100, now: t0 + .milliseconds(100)))
+
+        // The focus hasn't moved from the sibling to the target yet
+        var waitingGuard = NativeFocusReboundGuard()
+        waitingGuard.arm(targetWindowId: target, pid: 100, now: t0)
+        assertEquals(observe(&waitingGuard, lastKnown: sibling), .adoptNormally)
+        assertTrue(waitingGuard.isPending(targetWindowId: target, pid: 100, now: t0 + .milliseconds(100)))
+
+        var verifyGuard = NativeFocusReboundGuard()
+        verifyGuard.arm(targetWindowId: target, pid: 100, knownWindowIds: [sibling, target], now: t0)
+        assertFalse(verifyGuard.consumeReassertionIfPending(
+            targetWindowId: target,
+            pid: 100,
+            observedSiblingWindowId: sibling,
+            isSiblingOnTargetWorkspace: true,
+            globalFocusedWindowId: target,
+            isTargetWindowAliveAndVisible: { _ in true },
+            isMouseButtonDown: false,
+            now: t0 + .milliseconds(150),
+        ))
+        assertFalse(verifyGuard.isPending(targetWindowId: target, pid: 100, now: t0 + .milliseconds(150)))
+    }
 }

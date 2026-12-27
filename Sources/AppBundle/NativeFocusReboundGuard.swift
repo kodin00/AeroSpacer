@@ -112,6 +112,7 @@ struct NativeFocusReboundGuard: Sendable {
         isTargetWindowAliveAndVisible: (OpaqueWindowId) -> Bool,
         isMouseButtonDown: Bool,
         isInitialFocusInFlight: Bool = false,
+        isNativeFocusOnTargetWorkspace: Bool = false,
         now: ContinuousClock.Instant = .now,
     ) -> NativeFocusObservationDecision {
         guard var current = pending else { return .adoptNormally }
@@ -138,6 +139,12 @@ struct NativeFocusReboundGuard: Sendable {
                !knownWindowIds.contains(nativeFocusedWindowId)
             {
                 pending = nil
+                return .adoptNormally
+            }
+            // The guard only prevents jumps to other workspaces. Don't fight focus changes within the target's
+            // workspace, they might be deliberate. E.g. cmd-`, or an app that focuses its modal window
+            if isNativeFocusOnTargetWorkspace {
+                if nativeFocusedWindowId != lastKnownNativeFocusedWindowId { pending = nil }
                 return .adoptNormally
             }
             let isGracePassed = if nativeFocusedWindowId == lastKnownNativeFocusedWindowId {
@@ -169,6 +176,7 @@ struct NativeFocusReboundGuard: Sendable {
         targetWindowId: OpaqueWindowId,
         pid: pid_t,
         observedSiblingWindowId: OpaqueWindowId? = nil,
+        isSiblingOnTargetWorkspace: Bool = false,
         globalFocusedWindowId: OpaqueWindowId?,
         isTargetWindowAliveAndVisible: (OpaqueWindowId) -> Bool,
         isMouseButtonDown: Bool,
@@ -183,6 +191,10 @@ struct NativeFocusReboundGuard: Sendable {
             globalFocusedWindowId != targetWindowId ||
             !isTargetWindowAliveAndVisible(targetWindowId)
         {
+            pending = nil
+            return false
+        }
+        if isSiblingOnTargetWorkspace {
             pending = nil
             return false
         }
