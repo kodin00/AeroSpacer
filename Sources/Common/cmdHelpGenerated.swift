@@ -147,6 +147,9 @@ let move_help_generated = """
                 [--fail-if-macos-native-fullscreen] [--floating-pixels <pixels>]
                 (left|down|up|right)
     """
+let promote_help_generated = """
+    USAGE: promote [-h|--help] [--workspace <workspace>]
+    """
 let quit_server_help_generated = """
     USAGE: quit-server [-h|--help]
     """

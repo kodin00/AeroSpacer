@@ -116,6 +116,18 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# Keep particular workspaces in a declared shape. Uncomment the whole example to enable it
+# See: https://nikitabobko.github.io/AeroSpace/guide#declarative-workspace-layout
+# '1' is a master window on the left and the stack of the remaining windows on the right. '2' is plain columns
+# [workspace-layout]
+#     1 = '''
+#     h_tiles
+#       1 @0.55
+#       v_tiles
+#         others
+#     '''
+#     2 = 'h_tiles[others]'
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented

@@ -17,7 +17,7 @@ extension Workspace {
     /// May create a container. The caller must bind the new window before normalization runs
     @MainActor
     func prepareAutoTilingSplit() -> BindingData? {
-        guard config.enableAutoTiling else { return nil }
+        guard config.enableAutoTiling && config.workspaceLayout[name] == nil else { return nil }
         // The root might have inherited the orientation of a collapsed stack ([A | B/C] -> close A -> close C).
         // The second window must go next to the first one in the default orientation, the same as in a fresh workspace
         let root = rootTilingContainer
