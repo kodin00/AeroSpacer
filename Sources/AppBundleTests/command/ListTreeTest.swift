@@ -56,6 +56,22 @@ struct ListTreeTest {
         assertEquals(result.stdout, ["workspace a", "  h_tiles", "    window 1"])
     }
 
+    /// Closed and fullscreen windows leave tombstones in the tree
+    @Test func testRunSkipsTombstones() async {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 3, parent: $0).lifeStatus = .invisible
+            }
+        }
+        workspace.normalizeContainers()
+        let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["workspace a", "  h_tiles", "    window 1"])
+    }
+
     @Test func testRunEmptyWorkspace() async {
         _ = Workspace.getOrCreate(byName: "a")
         let result = await parseCommand("list-tree --workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)

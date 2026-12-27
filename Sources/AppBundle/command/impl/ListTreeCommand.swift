@@ -67,7 +67,7 @@ private struct TreeNodeJson: Encodable {
                     type: containerType,
                     layout: toLayoutString(tc: container),
                     windowId: nil,
-                    children: container.children.map { of($0) },
+                    children: container.inhabitedChildren.map { of($0) },
                 )
         }
     }
