@@ -250,6 +250,16 @@ let modifiersMap: [String: NSEvent.ModifierFlags] = [
     "alt": .option,
     "ctrl": .control,
     "cmd": .command,
+
+    "lshift": .leftShift,
+    "lalt": .leftOption,
+    "lctrl": .leftControl,
+    "lcmd": .leftCommand,
+
+    "rshift": .rightShift,
+    "ralt": .rightOption,
+    "rctrl": .rightControl,
+    "rcmd": .rightCommand,
 ]
 
 extension Key {

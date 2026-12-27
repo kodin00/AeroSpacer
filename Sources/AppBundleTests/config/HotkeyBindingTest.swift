@@ -34,6 +34,53 @@ struct HotkeyBindingTest {
         assertEquals(ids(nil, "com.example.vnc"), [])
     }
 
+    @Test func testSideSpecificModifiers() {
+        let result = parseConfig(
+            """
+            config-version = 2
+            [key-mapping.key-notation-to-key-code]
+                meh = 'lctrl-lalt'
+            [mode.main.binding]
+                alt-h = 'focus left'
+                lalt-h = 'focus right'
+                shift-ralt-left = 'focus up'
+                lalt-ralt-h = 'focus down'
+                meh-h = 'close'
+                rcmd-rcmd = 'workspace-back-and-forth'
+            """,
+        )
+        assertEquals(result.errors, [])
+        let bindings = (result.config.modes[mainModeId]?.bindings ?? [:]).mapValues(\.trigger)
+        assertEquals(bindings, [
+            "alt-h": .keyCombo(modifiers: .option, keyCode: .h),
+            "lalt-h": .keyCombo(modifiers: .leftOption, keyCode: .h),
+            "ralt-shift-left": .keyCombo(modifiers: [.rightOption, .shift], keyCode: .leftArrow),
+            "lalt-ralt-h": .keyCombo(modifiers: [.leftOption, .rightOption], keyCode: .h),
+            "lalt-lctrl-h": .keyCombo(modifiers: [.leftOption, .leftControl], keyCode: .h),
+            "rcmd-rcmd": .doubleTapModifier(.rightCommand),
+        ])
+        // 'config' and 'trigger-binding' commands use the notation from the config
+        assertEquals(result.config.modes[mainModeId]?.bindings["ralt-shift-left"]?.descriptionWithKeyNotation, "shift-ralt-left")
+    }
+
+    @Test func testSideSpecificModifiersErrors() {
+        let result = parseConfig(
+            """
+            config-version = 2
+            [mode.main.binding]
+                lalt-shift-h = 'focus left'
+                shift-lalt-h = 'focus left'
+                left-alt-h = 'focus left'
+                lalt-ralt = 'focus left'
+            """,
+        )
+        assertEquals(result.strErrors, [
+            "[ERROR] mode.main.binding.lalt-ralt: Can't parse the key in 'lalt-ralt' binding",
+            "[ERROR] mode.main.binding.left-alt-h: Can't parse modifiers in 'left-alt-h' binding",
+            "[ERROR] mode.main.binding.shift-lalt-h: 'lalt-shift-h' Binding redeclaration",
+        ])
+    }
+
     @Test func testCarbonFallback() {
         func fallback(_ bindings: HotkeyBinding...) -> [String] {
             getCarbonFallbackBindings(bindings.grouped(by: \.descriptionWithKeyCode).mapValues { $0[0] }).keys.sorted()
