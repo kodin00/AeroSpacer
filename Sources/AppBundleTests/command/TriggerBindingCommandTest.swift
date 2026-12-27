@@ -13,6 +13,26 @@ struct TriggerBindingCommandTest {
         testParseCommandFail("trigger-binding", msg: "ERROR: Argument \'<binding>\' is mandatory", exitCode: 2)
     }
 
+    @Test func testTriggerByNotation() async {
+        let parsed = parseConfig(
+            """
+            config-version = 2
+            [mode.main.binding]
+                shift-ralt-h = 'true'
+                rcmd-rcmd = 'false'
+            """,
+        )
+        assertEquals(parsed.errors, [])
+        config.modes = parsed.config.modes
+        func run(_ binding: String) async -> CmdResult {
+            await parseCommand("trigger-binding --mode main \(binding)").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        }
+        await assertEquals(run("shift-ralt-h").exitCode.rawValue, 0) // true
+        await assertEquals(run("rcmd-rcmd").exitCode.rawValue, 1) // false
+        // The notation must be the same as in the config
+        await assertEquals(run("ralt-shift-h").stderr, ["Binding 'ralt-shift-h' is not presented in mode 'main'"])
+    }
+
     @Test func testParseDoubleDash() {
         testParseSingleCommandSucc(
             "trigger-binding --mode main -- foo",
