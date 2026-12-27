@@ -119,7 +119,10 @@ extension Point {
 
     var vectorLength: CGFloat { sqrt(x * x + y * y) }
 
-    var monitorApproximation: MonitorInfo { globalUnsortedMonitorInfos.minByOrDie { distance(toOuterFrame: $0.rect) } }
+    // NSScreen.screens can be empty for a moment during display reconfiguration
+    var monitorApproximation: MonitorInfo {
+        globalUnsortedMonitorInfos.minBy { distance(toOuterFrame: $0.rect) } ?? mainMonitorInfo
+    }
 }
 
 extension CGFloat {
