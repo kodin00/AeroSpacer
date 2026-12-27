@@ -33,16 +33,36 @@ extension ListAppsCmdArgs {
                 .interVar(.formatVar(.app(.appBundleId))), .interVar(.plainInterVar(.rightPadding)), .literal(" | "),
                 .interVar(.formatVar(.app(.appName))),
             ]
-            : _format
+            : _format.expandAllVar(for: .app)
     }
 }
 
 func parseListAppsCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListAppsCmdArgs> {
     parseSpecificCmdArgs(ListAppsCmdArgs(rawArgs: args), args)
-        .flatMap { if $0.json, let msg = getErrorIfFormatIsIncompatibleWithJson($0._format) { .failure(msg) } else { .cmd($0) } }
+        .flatMap { if let msg = validateFormat($0._format, json: $0.json) { .failure(msg) } else { .cmd($0) } }
 }
 
-func getErrorIfFormatIsIncompatibleWithJson(_ format: [InterToken<InterVar>]) -> String? {
+func validateFormat(_ format: [InterToken<InterVar>], json: Bool) -> String? {
+    if json, let msg = getErrorIfFormatIsIncompatibleWithJson(format) { return msg }
+    return getErrorIfAllVarIsMisused(format, json: json)
+}
+
+private func getErrorIfAllVarIsMisused(_ format: [InterToken<InterVar>], json: Bool) -> String? {
+    if !format.contains(.interVar(.plainInterVar(.all))) { return nil }
+    let significantTokens = format.filter { token in
+        switch token {
+            case .interVar: true
+            case .literal(let literal): literal.contains(where: { $0 != " " })
+        }
+    }
+    return switch true {
+        case significantTokens.count > 1: "%{all} interpolation variable must be used alone, without other variables or text"
+        case !json: "%{all} interpolation variable is only allowed when --json is used"
+        default: nil
+    }
+}
+
+private func getErrorIfFormatIsIncompatibleWithJson(_ format: [InterToken<InterVar>]) -> String? {
     for x in format {
         switch x {
             case .interVar(.plainInterVar(.rightPadding)):

@@ -34,11 +34,11 @@ extension ListMonitorsCmdArgs {
                 .interVar(.formatVar(.monitor(.monitorId_oneBased))), .interVar(.plainInterVar(.rightPadding)), .literal(" | "),
                 .interVar(.formatVar(.monitor(.monitorName))),
             ]
-            : _format
+            : _format.expandAllVar(for: .monitor)
     }
 }
 
 func parseListMonitorsCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListMonitorsCmdArgs> {
     parseSpecificCmdArgs(ListMonitorsCmdArgs(rawArgs: args), args)
-        .flatMap { if $0.json, let msg = getErrorIfFormatIsIncompatibleWithJson($0._format) { .failure(msg) } else { .cmd($0) } }
+        .flatMap { if let msg = validateFormat($0._format, json: $0.json) { .failure(msg) } else { .cmd($0) } }
 }

@@ -197,6 +197,7 @@ enum InterVarExpansionError: CustomStringConvertible {
     case notPossible(String)
     case windowParentIllegalRelation(String)
     case rightPaddingCannotBeExpanded(String)
+    case allCannotBeExpanded(String)
 
     public var description: String {
         switch self {
@@ -205,6 +206,7 @@ enum InterVarExpansionError: CustomStringConvertible {
             case .notPossible(let msg): msg
             case .windowParentIllegalRelation(let msg): msg
             case .rightPaddingCannotBeExpanded(let msg): msg
+            case .allCannotBeExpanded(let msg): msg
         }
     }
 }
@@ -216,6 +218,8 @@ extension PlainInterVar {
             case .tab: .success(.string("\t"))
             case .rightPadding:
                 .failure(.rightPaddingCannotBeExpanded("\(PlainInterVar.rightPadding.rawValue.singleQuoted) interpolation variable cannot be expanded"))
+            case .all: // 'list-*' commands replace it before the expansion
+                .failure(.allCannotBeExpanded("\(PlainInterVar.all.rawValue.singleQuoted) interpolation variable is only supported by 'list-*' commands with --json flag"))
         }
     }
 }
