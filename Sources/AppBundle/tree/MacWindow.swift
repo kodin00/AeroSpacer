@@ -99,6 +99,7 @@ final class MacWindow: Window {
         let suppressedNativeFocus = NativeFocusReboundGuard.shared.clearIfTarget(windowId)
         if let suppressedNativeFocus { setLastKnownNativeFocusedWindow(suppressedNativeFocus) }
         cacheClosedWindowIfNeeded(windowId, skipSnapshot: skipClosedWindowsCache)
+        forgetWindowInMru(windowId)
         let parent = unbindFromParent().parent
         let deadWindowWorkspace = parent.nodeWorkspace
         let focus = globalFocus
