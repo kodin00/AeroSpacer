@@ -520,20 +520,29 @@ final class MacApp: AbstractApp {
         frontmostAppBundleId: String?,
         _ cm: CancellationMode,
     ) async throws -> ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]> {
+        if !experimentalNativeTabs { return try await _refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId, cm) }
+        // NativeTabTracker compares the previous refresh with the current one. Overlapping refreshes would confuse it
         while let wip = refreshWip {
             try await wip.await(cm)
         }
-        if nsApp.isTerminated {
-            await destroy()
-            return .res([:])
-        }
-        guard let thread else { return .res([:]) }
         let latch = AwaitableOneTimeBroadcastLatch()
         refreshWip = latch
         defer {
             refreshWip = nil
             await latch.signalToAll()
         }
+        return try await _refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId, cm)
+    }
+
+    @MainActor private func _refreshAndGetAliveWindowIds(
+        frontmostAppBundleId: String?,
+        _ cm: CancellationMode,
+    ) async throws -> ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]> {
+        if nsApp.isTerminated {
+            await destroy()
+            return .res([:])
+        }
+        guard let thread else { return .res([:]) }
         // #lockscreen
         // Second line of defence against lock screen. See the first line of defence: closedWindowsCache
         // Second and third lines of defence are technically needed only to avoid potential flickering
@@ -579,16 +588,16 @@ final class MacApp: AbstractApp {
                     case .timeout: return .timeout
                     case .res(let snapshot): result = .nativeTabs(snapshot)
                 }
+                try job.checkCancellation()
             } else {
                 result = .plain(aliveOrInvisible.keys.associate { !experimentalNativeTabs || listedWindowIds.contains($0) ? .alive : .invisible })
             }
 
-            try job.checkCancellation()
             windows.threadGuarded = aliveOrInvisible
             tabBars.threadGuarded = localTabBars
             return .res(result)
         }
-        try checkCancellation(cm)
+        if experimentalNativeTabs { try checkCancellation(cm) } // Don't update NativeTabTracker
         guard case .res(let axResult) = refreshed else { return .timeout }
         untrackedWindowIds.subtract(prunedWindowIds)
 
