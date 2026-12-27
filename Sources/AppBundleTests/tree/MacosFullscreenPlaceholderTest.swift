@@ -14,7 +14,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testPreservePositionAndSize() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         var nested: TilingContainer!
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480)
@@ -40,7 +40,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testPreservePositionAndSize_siblingsAreOnInactiveMacosSpace() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480)
             TestWindow.new(id: 2, parent: $0, adaptiveWeight: 1440)
@@ -57,7 +57,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testAllWindowsAreFullscreen() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -70,7 +70,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testMoveSiblingWhileWindowIsFullscreen() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -85,7 +85,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testOpenNewWindowWhileWindowIsFullscreen() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480)
             TestWindow.new(id: 2, parent: $0, adaptiveWeight: 1440)
@@ -101,7 +101,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testPreserveMru_windowEntersFullscreenInBackground() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -116,7 +116,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testRemovePlaceholder_fullscreenWindowIsClosed() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -130,7 +130,7 @@ struct MacosFullscreenPlaceholderTest {
     }
 
     @Test func testRemovePlaceholder_fullscreenWindowIsMovedToAnotherWorkspace() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -140,11 +140,11 @@ struct MacosFullscreenPlaceholderTest {
         await parseCommand("move-node-to-workspace --window-id 2 b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         try await setMacosFullscreen(window, false, workspace)
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
-        assertEquals(Workspace.get(byName: "b").rootTilingContainer.layoutDescription, .h_tiles([.window(2)]))
+        assertEquals(Workspace.getOrCreate(byName: "b").rootTilingContainer.layoutDescription, .h_tiles([.window(2)]))
     }
 
     @Test func testFloatingWindow() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
         try await setMacosFullscreen(window, true, workspace)
         try await setMacosFullscreen(window, false, workspace)

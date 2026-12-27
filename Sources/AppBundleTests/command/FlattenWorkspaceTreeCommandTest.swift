@@ -25,7 +25,7 @@ struct FlattenWorkspaceTreeCommandTest {
     }
 
     @Test func testFlattenThenResize_behavesLikeResizeAlone() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1440).apply {

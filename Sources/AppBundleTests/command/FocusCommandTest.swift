@@ -153,7 +153,7 @@ struct FocusCommandTest {
 
     @Test func testFocusOverFloatingWindows_aboveMustBeFlattenedContainer() async {
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0).lastAppliedLayoutVirtualRect = Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100)
             let right = Rect(topLeftX: 100, topLeftY: 0, width: 100, height: 100)

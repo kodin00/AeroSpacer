@@ -122,7 +122,7 @@ struct TreeNodeTest {
 
     @Test func testNormalizeContainers_flattenInsideMustBeFlattenedContainer() {
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         var window4: TestWindow!
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)

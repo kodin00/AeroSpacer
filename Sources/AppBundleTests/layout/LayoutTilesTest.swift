@@ -9,7 +9,7 @@ struct LayoutTilesTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testNoTombstones_splitTheDifferenceEvenly() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         assertEquals(workspace.focusWorkspace(), true)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, adaptiveWeight: 200)
@@ -20,7 +20,7 @@ struct LayoutTilesTest {
     }
 
     @Test func testTombstonesComeBackOneByOne_restoreSizes() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         assertEquals(workspace.focusWorkspace(), true)
         var nested: TilingContainer!
         workspace.rootTilingContainer.apply {
@@ -48,7 +48,7 @@ struct LayoutTilesTest {
     }
 
     @Test func testAllTilingWindowsAreTombstones_floatingWindowIsAlive() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         assertEquals(workspace.focusWorkspace(), true)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480)
