@@ -52,8 +52,8 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
 }
 
 /// The root tiling container is moved the same way as a tiling window: it's appended to the root tiling container of
-/// the target workspace. If the target workspace doesn't have tiling windows, the moved container becomes the new root
-/// after the normalization (enable-normalization-flatten-containers), which preserves its layout
+/// the target workspace. If the target workspace doesn't have tiling windows, the normalization
+/// (enable-normalization-flatten-containers) merges the moved container into the target root, which preserves its layout
 @MainActor
 private func moveRootTilingContainerToWorkspace(_ target: LiveFocus, _ targetWorkspace: Workspace, _ io: CmdIo, focusFollowsWindow: Bool, failIfNoop: Bool) -> BinaryExitCode {
     let subjectWs = target.workspace
@@ -65,7 +65,9 @@ private func moveRootTilingContainerToWorkspace(_ target: LiveFocus, _ targetWor
         }
     }
     let root = subjectWs.rootTilingContainer
-    guard let mruWindow = root.mostRecentWindowRecursive ?? root.anyLeafWindowRecursive else {
+    let mruInhabitedWindow = root.mostRecentWindowRecursive?.takeIf { $0.lifeStatus.isInhabited }
+        ?? root.allInhabitedLeafWindowsRecursive.last
+    guard let mruInhabitedWindow else {
         return switch failIfNoop {
             case true: .fail
             case false:
@@ -73,7 +75,7 @@ private func moveRootTilingContainerToWorkspace(_ target: LiveFocus, _ targetWor
         }
     }
     // Prefer the subject window if it's moved together with the root
-    let windowToFocus = target.windowOrNil?.takeIf { $0.parentsWithSelf.contains(root) } ?? mruWindow
+    let windowToFocus = target.windowOrNil?.takeIf { $0.parentsWithSelf.contains(root) } ?? mruInhabitedWindow
     root.bind(to: targetWorkspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
     return .from(bool: focusFollowsWindow ? windowToFocus.focusWindow() : true)
 }

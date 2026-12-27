@@ -215,19 +215,42 @@ struct MoveNodeToWorkspaceCommandTest {
         assertEquals(globalFocus.workspace.name, "a")
     }
 
-    @Test func testRoot_emptyTargetWorkspace_normalizationPreservesLayout() async {
+    @Test func testRoot_emptyTargetWorkspace_normalizationPreservesLayoutAndMru() async {
         config.enableNormalizationFlattenContainers = true
-        let root = Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
             $0.layout = .accordion
-            TestWindow.new(id: 1, parent: $0)
-            assertTrue(TestWindow.new(id: 2, parent: $0).focusWindow())
+            let window1 = TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+            TestWindow.new(id: 3, parent: $0)
+            assertTrue(window1.focusWindow())
         }
 
         await parseCommand("move-node-to-workspace --root b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let workspaceB = Workspace.getOrCreate(byName: "b")
         workspaceB.normalizeContainers()
-        assertTrue(workspaceB.rootTilingContainer === root)
-        assertEquals(workspaceB.rootTilingContainer.layoutDescription, .h_accordion([.window(1), .window(2)]))
+        assertEquals(workspaceB.rootTilingContainer.layoutDescription, .h_accordion([.window(1), .window(2), .window(3)]))
+        assertEquals(workspaceB.mostRecentWindowRecursive?.windowId, 1)
+    }
+
+    @Test func testRoot_tombstonesAreNotFocused() async {
+        Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0).lifeStatus = .invisible
+        }
+
+        await parseCommand("move-node-to-workspace --root --window-id 1 --focus-follows-window b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.workspace.name, "b")
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+    }
+
+    @Test func testRoot_onlyTombstones_failIfNoop() async {
+        let workspaceA = Workspace.getOrCreate(byName: "a")
+        TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer).lifeStatus = .invisible
+        assertTrue(workspaceA.focusWorkspace())
+
+        let result = await parseCommand("move-node-to-workspace --root --fail-if-noop b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 2)
+        assertTrue(Workspace.getOrCreate(byName: "b").isEffectivelyEmpty)
     }
 
     @Test func testRoot_nonEmptyTargetWorkspace() async {
