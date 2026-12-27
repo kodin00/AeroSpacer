@@ -74,6 +74,44 @@ struct LayoutCommandTest {
         )
     }
 
+    @Test func testCycleThroughMoreThanTwoLayouts() async {
+        config.enableNormalizationOppositeOrientationForNestedContainers = false
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0)
+        }
+        let windows: [LayoutDescription] = [.window(1), .window(2)]
+        assertEquals(root.layoutDescription, .h_tiles(windows))
+
+        let command = parseCommand("layout h_tiles v_tiles h_accordion v_accordion").cmdOrDie
+        for expected: LayoutDescription in [.v_tiles(windows), .h_accordion(windows), .v_accordion(windows), .h_tiles(windows)] {
+            await command.run(.defaultEnv, .emptyStdin)
+            assertEquals(root.layoutDescription, expected)
+        }
+    }
+
+    @Test func testCycle_startsFromTheFirstLayoutIfNoneMatches() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+        }
+        await parseCommand("layout v_accordion v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(root.layoutDescription, .v_accordion([.window(1)]))
+    }
+
+    @Test func testOverlappingLayouts_firstNonMatchingIsApplied() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+        }
+        root.layout = .accordion
+        assertEquals(root.layoutDescription, .h_accordion([.window(1)]))
+
+        let command = parseCommand("layout tiles horizontal vertical").cmdOrDie // Used in the default config
+        for expected: LayoutDescription in [.h_tiles([.window(1)]), .v_tiles([.window(1)]), .h_tiles([.window(1)])] {
+            await command.run(.defaultEnv, .emptyStdin)
+            assertEquals(root.layoutDescription, expected)
+        }
+    }
+
     @Test func testForNextDetectedWindow_doesNotTouchExistingWindows() async {
         let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
