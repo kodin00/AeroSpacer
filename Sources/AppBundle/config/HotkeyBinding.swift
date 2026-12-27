@@ -150,23 +150,22 @@ func parseBindings(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout 
 }
 
 func parseBinding(_ raw: String, _ backtrace: ConfigBacktrace, _ mapping: [String: KeyOrModifier]) -> ResOrConfigParseDiagnostic<HotkeyTrigger> {
-    let rawKeys = raw.split(separator: "-")
-    if rawKeys.count == 2, rawKeys[0] == rawKeys[1], let modifier = modifiersMap[String(rawKeys[0])] {
+    let rawKeys = raw.split(separator: "-").map(String.init)
+    let key: Key? = rawKeys.last.flatMap { if case .key(let key) = mapping[$0] { key } else { nil } }
+    // The key takes precedence, because nothing stops users from having an 'alt' alias for a key
+    if key == nil, rawKeys.count == 2, rawKeys[0] == rawKeys[1],
+       let modifier = parseModifier(rawKeys[0], mapping), modifiersMap.values.contains(modifier)
+    {
         return .success(.doubleTapModifier(modifier))
     }
-    let modifiers: ResOrConfigParseDiagnostic<NSEvent.ModifierFlags> = rawKeys.dropLast()
-        .mapAllOrFailure {
-            let modifier = String($0)
-            let alias: NSEvent.ModifierFlags? = if case .modifiers(let flags) = mapping[modifier] { flags } else { nil }
-            return (alias ?? modifiersMap[modifier]).toResult(.init(backtrace, "Can't parse modifiers in '\(raw)' binding"))
+    return rawKeys.dropLast()
+        .mapAllOrFailure { parseModifier($0, mapping).toResult(.init(backtrace, "Can't parse modifiers in '\(raw)' binding")) }
+        .flatMap { modifiers in
+            key.map { .keyCombo(modifiers: NSEvent.ModifierFlags(modifiers), keyCode: $0) }
+                .toResult(.init(backtrace, "Can't parse the key in '\(raw)' binding"))
         }
-        .map { NSEvent.ModifierFlags($0) }
-    let key: ResOrConfigParseDiagnostic<Key> = rawKeys.last
-        .flatMap { if case .key(let key) = mapping[String($0)] { key } else { nil } }
-        .toResult(.init(backtrace, "Can't parse the key in '\(raw)' binding"))
-    return modifiers.flatMap { modifiers -> ResOrConfigParseDiagnostic<HotkeyTrigger> in
-        key.flatMap { key -> ResOrConfigParseDiagnostic<HotkeyTrigger> in
-            .success(.keyCombo(modifiers: modifiers, keyCode: key))
-        }
-    }
+}
+
+private func parseModifier(_ raw: String, _ mapping: [String: KeyOrModifier]) -> NSEvent.ModifierFlags? {
+    if case .modifiers(let flags) = mapping[raw] { flags } else { modifiersMap[raw] }
 }

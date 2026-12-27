@@ -20,6 +20,32 @@ struct DoubleTapModifierBindingTest {
         assertEquals(parsed.config.modes[mainModeId]?.bindings["alt-alt"]?.trigger, .doubleTapModifier(.option))
     }
 
+    @Test func testParsingWithAliases() {
+        let parsed = parseConfig(
+            """
+            config-version = 2
+            [key-mapping.key-notation-to-key-code]
+            opt = 'alt'
+            hyper = 'ctrl-alt-shift-cmd'
+            cmd = 'c'
+            [mode.main.binding]
+            opt-opt = 'workspace-back-and-forth'
+            hyper-hyper = 'focus left'
+            cmd-cmd = 'focus right'
+            alt-shift = 'focus up'
+            """,
+        )
+        // Only a single modifier can be tapped
+        assertEquals(parsed.strErrors, [
+            "[ERROR] mode.main.binding.alt-shift: Can't parse the key in 'alt-shift' binding",
+            "[ERROR] mode.main.binding.hyper-hyper: Can't parse the key in 'hyper-hyper' binding",
+        ])
+        let bindings = parsed.config.modes[mainModeId]?.bindings
+        assertEquals(bindings?["alt-alt"]?.trigger, .doubleTapModifier(.option))
+        assertEquals(bindings?["alt-alt"]?.descriptionWithKeyNotation, "opt-opt")
+        assertEquals(bindings?["cmd-c"]?.trigger, .keyCombo(modifiers: .command, keyCode: .c))
+    }
+
     @Test func testTwoQuickTapsTrigger() {
         assertEquals(detect([.flags(.option, 1.00), .flags([], 1.08), .flags(.option, 1.22), .flags([], 1.30)]), [.option])
         // The third tap starts from scratch
