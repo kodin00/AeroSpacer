@@ -15,6 +15,15 @@ import Testing
     throw CocoaError(.fileReadUnknown)
 }
 
+private func socketTestWaitForSocket(_ path: String) async throws {
+    for _ in 0 ..< 500 {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+        if attrs?[.type] as? FileAttributeType == .typeSocket { return }
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    Issue.record("The socket wasn't restored in time")
+}
+
 private func socketTestEcho(_ connection: NWConnection) {
     connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { data, _, _, error in
         guard let data, error == nil else { connection.cancel(); return }
@@ -55,20 +64,14 @@ struct UnixSocketServerTest {
         try await socketTestExchange(held, byte: 1)
         for round in 2 ... 5 {
             try FileManager.default.removeItem(atPath: path)
-            for _ in 0 ..< 100 {
-                if FileManager.default.fileExists(atPath: path) { break }
-                try await Task.sleep(for: .milliseconds(20))
-            }
+            try await socketTestWaitForSocket(path)
             let fresh = try await socketTestConnect(path)
             try await socketTestExchange(fresh, byte: UInt8(round))
             fresh.cancel()
             try await socketTestExchange(held, byte: UInt8(round + 10))
         }
         try FileManager.default.moveItem(atPath: path, toPath: path + ".moved")
-        for _ in 0 ..< 100 {
-            if FileManager.default.fileExists(atPath: path) { break }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        try await socketTestWaitForSocket(path)
         let renamed = try await socketTestConnect(path)
         try await socketTestExchange(renamed, byte: 20)
         renamed.cancel()
@@ -78,12 +81,14 @@ struct UnixSocketServerTest {
         let preserved = try Data(contentsOf: URL(fileURLWithPath: path))
         #expect(preserved == Data("preserve".utf8))
         try FileManager.default.removeItem(atPath: path)
-        try await Task.sleep(for: .milliseconds(250))
+        try await socketTestWaitForSocket(path)
         let resumed = try await socketTestConnect(path)
         try await socketTestExchange(resumed, byte: 30)
         resumed.cancel()
         server.stop()
-        try await Task.sleep(for: .milliseconds(200))
+        for _ in 0 ..< 500 where FileManager.default.fileExists(atPath: path) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(!FileManager.default.fileExists(atPath: path))
     }
 }
