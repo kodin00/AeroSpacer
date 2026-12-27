@@ -5,7 +5,7 @@ extension Workspace {
         // rootTilingContainer.deriveAxLifeStatusRecursive()
         if let skeleton = config.workspaceLayout[name] {
             // The skeleton is an explicit structure. Don't let the generic normalizations fight with it
-            root.normalizeLayoutSkeleton(skeleton)
+            normalizeLayoutSkeleton(skeleton)
         } else if config.enableNormalizationOppositeOrientationForNestedContainers {
             root.normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: nil)
         }

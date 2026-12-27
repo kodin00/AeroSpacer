@@ -71,6 +71,7 @@ struct LayoutSkeletonTest {
         assertParseError("h_tiles\n  1", "must appear exactly once")
         assertParseError("h_tiles\n  1 @0.6\n  2 @0.5\n  others", "sum to less than 1")
         assertParseError("h_tiles\n  1 @0\n  others", "Weight must be a positive number")
+        assertParseError("h_tiles\n  -1\n  others", "start from 1")
     }
 
     @Test func testParse_weights() {
@@ -335,6 +336,139 @@ struct LayoutSkeletonTest {
             root.layoutDescription,
             .h_tiles([.window(0), .v_tiles([.window(1), .window(2)])]),
         )
+    }
+
+    @Test func testNormalize_invisibleWindowGetsAFairShareWhenItIsBack() {
+        config.workspaceLayout = [name: skeleton("h_tiles[others]")]
+        let workspace = newWorkspace(windows: 3)
+        let root = workspace.rootTilingContainer
+        root.changeOrientation(.v) // Force a rebuild
+        let invisible = root.children[0] as! Window
+        invisible.lifeStatus = .invisible
+        workspace.normalizeContainers()
+        assertEquals(root.children.map { ($0 as? Window)?.windowId }, [0, 1, 2])
+
+        invisible.lifeStatus = .alive
+        workspace.normalizeContainers()
+        assertEquals(root.layoutDescription, .h_tiles([.window(0), .window(1), .window(2)]))
+        assertShare(invisible, of: root.children, 1 / 3)
+    }
+
+    @Test func testNormalize_invisibleMasterKeepsItsSlot() {
+        config.enableNormalizationFlattenContainers = true
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
+        let workspace = newWorkspace(windows: 3)
+        workspace.normalizeContainers()
+        let master = workspace.rootTilingContainer.children[0] as! Window
+        master.lifeStatus = .invisible
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive.map(\.windowId), [1, 2])
+
+        master.lifeStatus = .alive
+        workspace.normalizeContainers()
+        assertEquals(
+            workspace.rootTilingContainer.layoutDescription,
+            .h_tiles([.window(0), .v_tiles([.window(1), .window(2)])]),
+        )
+    }
+
+    @Test func testNormalize_invisibleStackWindowDoesNotResetManualResize() {
+        config.enableNormalizationFlattenContainers = true
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
+        let workspace = newWorkspace(windows: 3)
+        workspace.normalizeContainers()
+        let root = workspace.rootTilingContainer
+        root.children[0].setWeight(.h, 123)
+        let last = root.allLeafWindowsRecursive[2]
+        for lifeStatus: WindowLifeStatus in [.invisible, .alive] {
+            last.lifeStatus = lifeStatus
+            workspace.normalizeContainers()
+            assertEquals(root.children[0].getWeight(.h), 123)
+        }
+    }
+
+    @Test func testNormalize_keepsThePlaceOfMacosFullscreenWindow() {
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
+        let workspace = newWorkspace(windows: 3)
+        workspace.normalizeContainers()
+        let master = workspace.rootTilingContainer.children[0] as! Window
+        master.bindAsMacosFullscreenWindow(to: workspace)
+        workspace.normalizeContainers()
+        assertEquals(workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive.map(\.windowId), [1, 2])
+
+        assertTrue(master.bindInPlaceOfMacosFullscreenPlaceholder(workspace))
+        workspace.normalizeContainers()
+        assertEquals(
+            workspace.rootTilingContainer.layoutDescription,
+            .h_tiles([.window(0), .v_tiles([.window(1), .window(2)])]),
+        )
+    }
+
+    @Test func testNormalize_preservesMruOrder() {
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
+        let workspace = newWorkspace(windows: 4)
+        let windows = workspace.rootTilingContainer.allLeafWindowsRecursive
+        for id in [3, 1, 0, 2] { windows[id].markAsMostRecentChild() }
+        workspace.normalizeContainers()
+        assertEquals(workspace.mostRecentWindowRecursive?.windowId, 2)
+        windows[2].unbindFromParent()
+        assertEquals(workspace.mostRecentWindowRecursive?.windowId, 1) // The same container
+        windows[1].unbindFromParent()
+        windows[3].unbindFromParent()
+        assertEquals(workspace.mostRecentWindowRecursive?.windowId, 0)
+    }
+
+    @Test func testNormalize_preservesMostRecentFloatingWindow() {
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
+        let workspace = newWorkspace(windows: 3)
+        let floating = TestWindow.new(id: 9, parent: workspace.floatingWindowsContainer)
+        workspace.normalizeContainers()
+        assertEquals(workspace.mostRecentWindowRecursive, floating)
+    }
+
+    @Test func testNormalize_appliesWeightsWhenTheSecondWindowIsReopened() {
+        config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, others]")]
+        let workspace = newWorkspace(windows: 2)
+        workspace.normalizeContainers()
+        let root = workspace.rootTilingContainer
+        assertShare(root.children[0], of: root.children, 0.6)
+        root.children[1].unbindFromParent()
+        workspace.normalizeContainers()
+        TestWindow.new(id: 7, parent: root, adaptiveWeight: root.children[0].getWeight(.h))
+        workspace.normalizeContainers()
+        assertShare(root.children[0], of: root.children, 0.6)
+
+        TestWindow.new(id: 8, parent: root, adaptiveWeight: root.children[0].getWeight(.h))
+        workspace.normalizeContainers()
+        assertShare(root.children[0], of: root.children, 0.6)
+        assertShare(root.children[1], of: root.children, 0.2)
+    }
+
+    @Test func testNormalize_othersShareTheirWeight() {
+        config.workspaceLayout = [name: skeleton("h_tiles[1, others@0.6]")]
+        let workspace = newWorkspace(windows: 4)
+        workspace.normalizeContainers()
+        let children = workspace.rootTilingContainer.children
+        assertShare(children[0], of: children, 0.4)
+        for child in children[1...] { assertShare(child, of: children, 0.2) }
+    }
+
+    @Test func testAutoTilingIsIgnored() {
+        config.enableAutoTiling = true
+        config.workspaceLayout = [name: skeleton("h_tiles[others]")]
+        let workspace = newWorkspace(windows: 2)
+        workspace.normalizeContainers()
+        let data = workspace.prepareTilingWindowInsertion(autoTile: true)
+        assertTrue(data.parent === workspace.rootTilingContainer)
+        assertEquals(data.adaptiveWeight, WEIGHT_AUTO)
+    }
+
+    private func newWorkspace(windows: UInt64) -> Workspace {
+        let workspace = Workspace.getOrCreate(byName: name)
+        for id in uids(windows) {
+            TestWindow.new(id: id, parent: workspace.rootTilingContainer)
+        }
+        return workspace
     }
 
     @Test func testNormalize_isStableUnderFlattenNormalization() {

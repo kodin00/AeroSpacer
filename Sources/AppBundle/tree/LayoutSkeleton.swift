@@ -2,7 +2,7 @@ import Common
 
 /// Declarative, hierarchical description of the desired container structure of a workspace.
 ///
-/// Indented syntax (recommended, the same shape as the proposal in #260):
+/// Indented syntax (recommended):
 /// ```
 /// h_tiles
 ///   1 @0.6
@@ -337,7 +337,7 @@ private struct IndentedSkeletonParser {
             return .others(weight: weight)
         }
         if let number = Int(token) {
-            if number == 0 {
+            if number <= 0 {
                 throw error("Placeholder numbers start from 1", line: line)
             }
             index += 1
