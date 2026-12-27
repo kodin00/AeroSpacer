@@ -45,6 +45,7 @@ struct NativeFocusReboundGuard: Sendable {
         var lastReassertedAt: ContinuousClock.Instant?
         var remainingReassertions: Int
         var hadSuppressedRebound: Bool
+        var suppressedWindowId: OpaqueWindowId?
     }
 
     private var pending: Pending? = nil
@@ -70,6 +71,7 @@ struct NativeFocusReboundGuard: Sendable {
             lastReassertedAt: nil,
             remainingReassertions: maxReassertions,
             hadSuppressedRebound: false,
+            suppressedWindowId: nil,
         )
     }
 
@@ -77,10 +79,11 @@ struct NativeFocusReboundGuard: Sendable {
         pending = nil
     }
 
-    mutating func clearIfTarget(_ windowId: OpaqueWindowId) {
-        if pending?.targetWindowId == windowId {
-            pending = nil
-        }
+    /// - Returns: the window that has the native focus instead of the target, if the guard hid that from the model
+    mutating func clearIfTarget(_ windowId: OpaqueWindowId) -> OpaqueWindowId? {
+        guard let current = pending, current.targetWindowId == windowId else { return nil }
+        pending = nil
+        return current.suppressedWindowId
     }
 
     func isPending(
@@ -128,6 +131,7 @@ struct NativeFocusReboundGuard: Sendable {
             // Stay armed until `deadline` so a late snap-back after briefly reporting the target
             // window is still caught, and clear `hadSuppressedRebound` since focus converged.
             current.hadSuppressedRebound = false
+            current.suppressedWindowId = nil
             pending = current
             return .adoptNormally
         }
@@ -154,6 +158,7 @@ struct NativeFocusReboundGuard: Sendable {
             }
             let isCooldownPassed = current.lastReassertedAt.map { now >= $0 + current.reassertCooldown } ?? true
             current.hadSuppressedRebound = true
+            current.suppressedWindowId = nativeFocusedWindowId
             if isGracePassed && current.remainingReassertions > 0 && isCooldownPassed {
                 current.remainingReassertions -= 1
                 current.lastReassertedAt = now
@@ -206,6 +211,7 @@ struct NativeFocusReboundGuard: Sendable {
             }
         }
         current.hadSuppressedRebound = true
+        current.suppressedWindowId = observedSiblingWindowId
         let isCooldownPassed = current.lastReassertedAt.map { now >= $0 + current.reassertCooldown } ?? true
         guard current.remainingReassertions > 0 && isCooldownPassed else {
             pending = current

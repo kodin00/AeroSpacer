@@ -17,6 +17,11 @@ func applyFocusCacheObservation(
     }
 }
 
+/// Remember the native focus without following it
+@MainActor func setLastKnownNativeFocusedWindow(_ windowId: OpaqueWindowId) {
+    lastKnownNativeFocusedWindowId = windowId
+}
+
 /// The data should flow (from nativeFocused to focused) and
 ///                      (from nativeFocused to lastKnownNativeFocusedWindowId)
 /// Alternative names: takeFocusFromMacOs, syncFocusFromMacOs

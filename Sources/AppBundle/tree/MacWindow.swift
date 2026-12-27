@@ -94,7 +94,10 @@ final class MacWindow: Window {
         if MacWindow.allWindowsMap.removeValue(forKey: windowId) == nil {
             return
         }
-        NativeFocusReboundGuard.shared.clearIfTarget(windowId)
+        // macOS focused another window of the app on another workspace, because this window died. AeroSpace stays on the
+        // workspace of the dead window, so don't follow that focus after the guard is gone
+        let suppressedNativeFocus = NativeFocusReboundGuard.shared.clearIfTarget(windowId)
+        if let suppressedNativeFocus { setLastKnownNativeFocusedWindow(suppressedNativeFocus) }
         cacheClosedWindowIfNeeded(windowId, skipSnapshot: skipClosedWindowsCache)
         let parent = unbindFromParent().parent
         let deadWindowWorkspace = parent.nodeWorkspace
@@ -110,6 +113,7 @@ final class MacWindow: Window {
                         focusedWorkspace: focus.workspace,
                         deadWindowAppPid: app.pid,
                         deadWindowWorkspace: deadWindowWorkspace,
+                        isNativeFocusOnAnotherWorkspace: suppressedNativeFocus != nil,
                     ) {
                         deadWindowFocus.windowOrNil?.nativeFocus()
                     }
@@ -338,6 +342,7 @@ func mustNativeFocusAfterWindowDestruction(
     focusedWorkspace: Workspace,
     deadWindowAppPid: pid_t,
     deadWindowWorkspace: Workspace,
+    isNativeFocusOnAnotherWorkspace: Bool = false, // NativeFocusReboundGuard hid it from the model
 ) -> Bool {
     // Force focus to fix macOS annoyance with focused apps without windows.
     //   https://github.com/nikitabobko/AeroSpace/issues/65
@@ -345,5 +350,5 @@ func mustNativeFocusAfterWindowDestruction(
     //   the app's own transient windows. "Apple Reminders popup" bug: https://github.com/nikitabobko/AeroSpace/issues/201
     // But do force it when macOS handed the focus to a window of the same app on another workspace,
     //   otherwise AeroSpace switches back to the dead window's workspace while macOS keeps the focus elsewhere.
-    focusedAppPid != deadWindowAppPid || focusedWorkspace != deadWindowWorkspace
+    focusedAppPid != deadWindowAppPid || focusedWorkspace != deadWindowWorkspace || isNativeFocusOnAnotherWorkspace
 }

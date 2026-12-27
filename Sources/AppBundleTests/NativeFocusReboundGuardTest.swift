@@ -488,9 +488,9 @@ struct NativeFocusReboundGuardTest {
 
         var targetClearGuard = NativeFocusReboundGuard()
         targetClearGuard.arm(targetWindowId: windowB, pid: 100, now: t0)
-        targetClearGuard.clearIfTarget(windowA)
+        assertNil(targetClearGuard.clearIfTarget(windowA))
         assertTrue(targetClearGuard.isPending(targetWindowId: windowB, pid: 100, now: t0 + .milliseconds(10)))
-        targetClearGuard.clearIfTarget(windowB)
+        assertNil(targetClearGuard.clearIfTarget(windowB))
         assertFalse(targetClearGuard.isPending(targetWindowId: windowB, pid: 100, now: t0 + .milliseconds(10)))
     }
 
@@ -654,5 +654,34 @@ struct NativeFocusReboundGuardTest {
             now: t0 + .milliseconds(150),
         ))
         assertFalse(verifyGuard.isPending(targetWindowId: target, pid: 100, now: t0 + .milliseconds(150)))
+    }
+
+    @Test func testDeadTargetReportsTheSuppressedWindow() {
+        let t0 = ContinuousClock.now
+        let sibling = OpaqueWindowId(1)
+        let target = OpaqueWindowId(2)
+
+        func observe(_ guardState: inout NativeFocusReboundGuard, _ nativeFocused: OpaqueWindowId, afterMs: Int) {
+            _ = guardState.observeNativeFocus(
+                nativeFocusedWindowId: nativeFocused,
+                nativeFocusedPid: 100,
+                lastKnownNativeFocusedWindowId: target,
+                globalFocusedWindowId: target,
+                isTargetWindowAliveAndVisible: { _ in true },
+                isMouseButtonDown: false,
+                now: t0 + .milliseconds(afterMs),
+            )
+        }
+
+        var guardState = NativeFocusReboundGuard()
+        guardState.arm(targetWindowId: target, pid: 100, now: t0)
+        observe(&guardState, sibling, afterMs: 40)
+        assertEquals(guardState.clearIfTarget(target), sibling)
+
+        // The focus returned to the target before it died
+        guardState.arm(targetWindowId: target, pid: 100, now: t0)
+        observe(&guardState, sibling, afterMs: 40)
+        observe(&guardState, target, afterMs: 60)
+        assertNil(guardState.clearIfTarget(target))
     }
 }
