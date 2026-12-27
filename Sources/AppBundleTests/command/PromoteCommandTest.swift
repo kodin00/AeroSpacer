@@ -8,7 +8,7 @@ struct PromoteCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testPromoteSwapsFocusedWindowWithMaster() async {
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
                 TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -26,7 +26,7 @@ struct PromoteCommandTest {
     }
 
     @Test func testPromoteIsNoopWhenMasterIsFocused() async {
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TestWindow.new(id: 2, parent: $0)
@@ -39,7 +39,7 @@ struct PromoteCommandTest {
     }
 
     @Test func testPromoteFailsForFloatingWindow() async {
-        Workspace.get(byName: name).apply {
+        Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
             }
@@ -51,7 +51,7 @@ struct PromoteCommandTest {
     }
 
     @Test func testPromoteFailsForFloatingWindowWithoutTilingWindows() async {
-        Workspace.get(byName: name).apply {
+        Workspace.getOrCreate(byName: name).apply {
             assertEquals(TestWindow.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow(), true)
         }
 
@@ -60,7 +60,7 @@ struct PromoteCommandTest {
     }
 
     @Test func testPromoteOnAccordionWorkspace() async {
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 $0.layout = .accordion
                 TestWindow.new(id: 1, parent: $0)
@@ -77,7 +77,7 @@ struct PromoteCommandTest {
 
     @Test func testPromoteSwapsWithSkeletonMasterOnTheRight() async {
         config.workspaceLayout = [name: parse("h_tiles[v_tiles[others], 1]")]
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                     assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
@@ -95,7 +95,7 @@ struct PromoteCommandTest {
     }
 
     @Test func testPromoteTargetsWorkspaceViaFlag() async {
-        let workspace = Workspace.get(byName: "ws").apply {
+        let workspace = Workspace.getOrCreate(byName: "ws").apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)

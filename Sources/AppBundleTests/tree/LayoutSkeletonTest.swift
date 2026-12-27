@@ -152,7 +152,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_masterStack() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -168,7 +168,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_weightsArePixelsNotFractions() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.55, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -181,7 +181,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_nestedWeightsUseTheParentAxis() {
         config.workspaceLayout = [name: skeleton("h_tiles[v_tiles[1, 2]@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(4) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -196,7 +196,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_twoMasters() {
         config.workspaceLayout = [name: skeleton("h_tiles[v_tiles[1, 2]@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(4) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -211,7 +211,7 @@ struct LayoutSkeletonTest {
         // Windows fill the slots in the order the slots appear in the skeleton, so the resolved tree preserves the
         // visual order of the windows and the pass is a fixed point: the second pass must not change anything
         config.workspaceLayout = [name: skeleton("h_tiles[v_tiles[others], 1]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -230,7 +230,7 @@ struct LayoutSkeletonTest {
     @Test func testNormalize_slotsFilledInSkeletonOrder() {
         // The numbers don't order the slots: window 0 goes to the first slot of the skeleton, which is slot '2' here
         config.workspaceLayout = [name: skeleton("h_tiles[2, 1, others]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(2) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -244,7 +244,7 @@ struct LayoutSkeletonTest {
     @Test func testNormalize_containerWeightSurvivesCollapse() {
         // 'v_tiles' collapses to a single window, but its weight must survive: the stack takes 0.4 of the width
         config.workspaceLayout = [name: skeleton("h_tiles[1, v_tiles[others]@0.4]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(2) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -260,7 +260,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_rebuildsWhenMonitorGeometryChanges() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -280,7 +280,7 @@ struct LayoutSkeletonTest {
         // A config reload may replace the skeleton with a different one of the same shape (here: new weights).
         // The tree must be rebuilt even though the shape still matches and the monitor didn't change
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -296,7 +296,7 @@ struct LayoutSkeletonTest {
     @Test func testNormalize_relativeWeightsWhenAllSiblingsHaveExplicitWeights() {
         // Explicit weights of all the siblings are relative: '@2' and '@1' produce the 2:1 ratio, not 2 and 1 axes
         config.workspaceLayout = [name: skeleton("h_tiles[v_tiles[1@2, 2@1], others]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(2) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -314,7 +314,7 @@ struct LayoutSkeletonTest {
         // Invisible windows (e.g. windows of background macOS Spaces) are not part of the skeleton resolution,
         // but they must stay bound to the workspace: they flip back to alive in place
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         TestWindow.new(id: 0, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let invisible = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
@@ -340,7 +340,7 @@ struct LayoutSkeletonTest {
     @Test func testNormalize_isStableUnderFlattenNormalization() {
         config.workspaceLayout = [name: skeleton("h_tiles[v_tiles[1, 2], others]")]
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(2) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -352,7 +352,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_columns() {
         config.workspaceLayout = [name: skeleton("h_tiles[others]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -365,7 +365,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_unfilledPlaceholdersCollapse() {
         config.workspaceLayout = [name: skeleton("v_tiles[1, 2, h_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         TestWindow.new(id: 0, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         workspace.normalizeContainers()
@@ -378,7 +378,7 @@ struct LayoutSkeletonTest {
     @Test func testNormalize_worksWithFlattenNormalizationEnabled() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -396,7 +396,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_isIdempotentAndPreservesManualResize() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -420,7 +420,7 @@ struct LayoutSkeletonTest {
     /// manually resized master/stack split is preserved instead of snapping back to the configured weight
     @Test func testNormalize_preservesManualResizeWhenStackChanges() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.55, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
@@ -455,11 +455,11 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_doesntAffectOtherWorkspaces() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)
         }
-        let otherWorkspace = Workspace.get(byName: "\(name)_other")
+        let otherWorkspace = Workspace.getOrCreate(byName: "\(name)_other")
         for id in uids(3, offset: 3) {
             TestWindow.new(id: id, parent: otherWorkspace.rootTilingContainer)
         }
@@ -473,7 +473,7 @@ struct LayoutSkeletonTest {
 
     @Test func testNormalize_skipsAccordion() {
         config.workspaceLayout = [name: skeleton("h_tiles[1@0.6, v_tiles[others]]")]
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.layout = .accordion
         for id in uids(3) {
             TestWindow.new(id: id, parent: workspace.rootTilingContainer)

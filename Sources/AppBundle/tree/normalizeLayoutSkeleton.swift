@@ -22,8 +22,8 @@ struct ResolvedLayoutNode {
     }
 }
 
-private let skeletonReferenceRectKey = TreeNodeUserDataKey<ResolvedLayoutRect>(key: "skeletonReferenceRectKey")
-private let skeletonSourceKey = TreeNodeUserDataKey<LayoutSkeleton>(key: "skeletonSourceKey")
+private let skeletonReferenceRectKey = TreeNodeLocal<ResolvedLayoutRect>()
+private let skeletonSourceKey = TreeNodeLocal<LayoutSkeleton>()
 
 extension LayoutSkeleton {
     /// Substitute windows for the placeholder slots. Returns nil if the skeleton resolves to nothing.
@@ -155,14 +155,14 @@ extension TilingContainer {
         // layoutTiles would distort the shares. Comparing the stored reference rect instead of the sum of the
         // weights keeps manual resizing intact: a resize changes the weights but neither the skeleton, the shape
         // nor the monitor, so the tree isn't rebuilt.
-        let reference = getUserData(key: skeletonReferenceRectKey.self)
-        let source = getUserData(key: skeletonSourceKey.self)
+        let reference = getUserData(key: skeletonReferenceRectKey)
+        let source = getUserData(key: skeletonSourceKey)
         if matchesResolved(resolved.children),
            source == skeleton,
            let reference, reference.width == rect.width, reference.height == rect.height { return }
         rebuildResolved(resolved.children, in: ResolvedLayoutRect(width: rect.width, height: rect.height))
-        putUserData(key: skeletonReferenceRectKey.self, data: ResolvedLayoutRect(width: rect.width, height: rect.height))
-        putUserData(key: skeletonSourceKey.self, data: skeleton)
+        putUserData(key: skeletonReferenceRectKey, data: ResolvedLayoutRect(width: rect.width, height: rect.height))
+        putUserData(key: skeletonSourceKey, data: skeleton)
     }
 
     @MainActor func tilingWindowsInVisualOrder() -> [Window] {
