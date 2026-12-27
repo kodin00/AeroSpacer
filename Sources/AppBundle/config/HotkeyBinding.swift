@@ -26,29 +26,50 @@ extension HotKey {
 }
 
 @MainActor var activeMode: String? = mainModeId
-@MainActor func activateMode_nonCancellable(_ targetMode: String?) async {
-    let targetBindings = targetMode.flatMap { config.modes[$0] }?.bindings ?? [:]
-    for binding in targetBindings.values where !hotkeys.keys.contains(binding.descriptionWithKeyCode) {
-        hotkeys[binding.descriptionWithKeyCode] = HotKey(key: binding.keyCode, modifiers: binding.modifiers, keyDownHandler: {
-            Task.startUnstructured {
-                if let activeMode {
-                    broadcastEvent(.bindingTriggered(
-                        mode: activeMode,
-                        binding: binding.descriptionWithKeyNotation,
-                    ))
-                    try await runLightSession(.hotkeyBinding, .checkServerIsEnabledOrDie()) { () throws in
-                        _ = await config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
-                            .run(.defaultEnv, .emptyStdin)
-                    }
-                }
+
+/// The only bindings that should react to the keyboard right now. The hotkey backend must not listen to anything else
+func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBundleId: String?) -> [String: HotkeyBinding] {
+    if let frontmostAppBundleId, config.keybindingsDisabledForFrontmostApps.contains(frontmostAppBundleId) { return [:] }
+    return activeMode.flatMap { config.modes[$0] }?.bindings ?? [:]
+}
+
+@MainActor func syncHotkeys() {
+    let bindings = getBindingsToListen(
+        config,
+        activeMode: activeMode,
+        frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+    )
+    for (id, hotkey) in hotkeys where !bindings.keys.contains(id) {
+        hotkey.isEnabled = false
+    }
+    for (id, binding) in bindings {
+        if let hotkey = hotkeys[id] {
+            hotkey.isEnabled = true
+        } else {
+            hotkeys[id] = HotKey(key: binding.keyCode, modifiers: binding.modifiers, keyDownHandler: { onHotkeyPressed(binding) })
+        }
+    }
+}
+
+@MainActor private func onHotkeyPressed(_ binding: HotkeyBinding) {
+    Task.startUnstructured {
+        if let activeMode {
+            broadcastEvent(.bindingTriggered(
+                mode: activeMode,
+                binding: binding.descriptionWithKeyNotation,
+            ))
+            try await runLightSession(.hotkeyBinding, .checkServerIsEnabledOrDie()) { () throws in
+                _ = await config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
+                    .run(.defaultEnv, .emptyStdin)
             }
-        })
+        }
     }
-    for (binding, key) in hotkeys {
-        key.isEnabled = targetBindings.keys.contains(binding)
-    }
+}
+
+@MainActor func activateMode_nonCancellable(_ targetMode: String?) async {
     let oldMode = activeMode
     activeMode = targetMode
+    syncHotkeys()
     if oldMode != targetMode {
         broadcastEvent(.modeChanged(mode: targetMode))
         _ = await config.onModeChanged.run(.defaultEnv, .emptyStdin)
