@@ -171,6 +171,49 @@ enum OptimalHideCorner {
     case bottomLeftCorner, bottomRightCorner
 }
 
+/// Which bottom corner should hidden windows of the monitor be parked at?
+///
+/// The parked window sticks out of the monitor in different directions (see MacWindow.hideInCorner):
+/// - bottomRightCorner: to the right and down
+/// - bottomLeftCorner: to the left and down
+///
+/// So the best corner depends on where the other monitors are
+func optimalHideCorner(monitorRect: Rect, allMonitorRects: [Rect]) -> OptimalHideCorner {
+    let xOff = monitorRect.width * 0.1
+    let yOff = monitorRect.height * 0.1
+    // brc = bottomRightCorner
+    let brc = monitorRect.bottomRightCorner
+    let brc1 = brc + Point(x: 2, y: -yOff)
+    let brc2 = brc + Point(x: -xOff, y: 2)
+    let brc3 = brc + Point(x: 2, y: 2)
+
+    // blc = bottomLeftCorner
+    let blc = monitorRect.bottomLeftCorner
+    let blc1 = blc + Point(x: -2, y: -yOff)
+    let blc2 = blc + Point(x: xOff, y: 2)
+    let blc3 = blc + Point(x: -2, y: 2)
+
+    func contains(_ rect: Rect, _ point: Point) -> Int { rect.contains(point) ? 1 : 0 }
+    let important = 10
+
+    // The number of other monitors in the direction where the parked window sticks out.
+    // The size of the window isn't taken into account
+    func countReachableMonitors(from corner: Point, toTheRight: Bool) -> Int {
+        allMonitorRects.count(where: { other in
+            other.topLeftCorner != monitorRect.topLeftCorner &&
+                (toTheRight ? other.maxX > corner.x : other.minX < corner.x) &&
+                other.maxY > corner.y
+        })
+    }
+
+    let blcScore = allMonitorRects.sumOfInt { contains($0, blc1) + contains($0, blc2) + important * contains($0, blc3) }
+        + important * countReachableMonitors(from: blc, toTheRight: false)
+    let brcScore = allMonitorRects.sumOfInt { contains($0, brc1) + contains($0, brc2) + important * contains($0, brc3) }
+        + important * countReachableMonitors(from: brc, toTheRight: true)
+
+    return blcScore < brcScore ? .bottomLeftCorner : .bottomRightCorner
+}
+
 @MainActor
 private func layoutWorkspaces() async throws {
     if case .off(let keepWindowsHidden) = TrayMenuModel.shared.enabledState {
@@ -183,28 +226,10 @@ private func layoutWorkspaces() async throws {
     }
     let monitors = globalUnsortedMonitorInfos
     var monitorToOptimalHideCorner: [Point: OptimalHideCorner] = [:]
+    let allMonitorRects = monitors.map(\.rect)
     for monitor in monitors {
-        let xOff = monitor.width * 0.1
-        let yOff = monitor.height * 0.1
-        // brc = bottomRightCorner
-        let brc1 = monitor.rect.bottomRightCorner + Point(x: 2, y: -yOff)
-        let brc2 = monitor.rect.bottomRightCorner + Point(x: -xOff, y: 2)
-        let brc3 = monitor.rect.bottomRightCorner + Point(x: 2, y: 2)
-
-        // blc = bottomLeftCorner
-        let blc1 = monitor.rect.bottomLeftCorner + Point(x: -2, y: -yOff)
-        let blc2 = monitor.rect.bottomLeftCorner + Point(x: xOff, y: 2)
-        let blc3 = monitor.rect.bottomLeftCorner + Point(x: -2, y: 2)
-
-        func contains(_ monitor: MonitorInfo, _ point: Point) -> Int { monitor.rect.contains(point) ? 1 : 0 }
-        let important = 10
-
-        let corner: OptimalHideCorner =
-            monitors.sumOfInt { contains($0, blc1) + contains($0, blc2) + important * contains($0, blc3) } <
-            monitors.sumOfInt { contains($0, brc1) + contains($0, brc2) + important * contains($0, brc3) }
-            ? .bottomLeftCorner
-            : .bottomRightCorner
-        monitorToOptimalHideCorner[monitor.rect.topLeftCorner] = corner
+        monitorToOptimalHideCorner[monitor.rect.topLeftCorner] =
+            optimalHideCorner(monitorRect: monitor.rect, allMonitorRects: allMonitorRects)
     }
 
     // to reduce flicker, first unhide visible workspaces, then hide invisible ones
