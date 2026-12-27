@@ -164,3 +164,9 @@ extension FocusCommand {
 }
 
 func parseCommand(_ raw: String) -> ParsedCmd<Shell<any Command>> { parseCommand(raw, allowExecAndForget: true, allowEval: true) }
+
+/// Keys of the only object in the JSON array
+func jsonKeys(_ stdout: [String], sourceLocation: SourceLocation = #_sourceLocation) throws -> Set<String> {
+    let array = try JSONSerialization.jsonObject(with: Data(stdout.joined().utf8)) as? [[String: Any]]
+    return try #require(array?.singleOrNil(), sourceLocation: sourceLocation).keys.toSet()
+}

@@ -233,4 +233,13 @@ struct ListWindowsTest {
         assertEquals(mismatching.exitCode.rawValue, 0)
         assertEquals(mismatching.stdout, [])
     }
+
+    @Test func testParseAllVar() {
+        assertNil(parseCommand("list-windows --all --format '%{all}' --json").errorOrNil)
+        assertNil(parseCommand("list-windows --all --format ' %{all} ' --json").errorOrNil)
+        assertEquals(parseCommand("list-windows --all --format '%{all}'").errorOrNil, "%{all} interpolation variable is only allowed when --json is used")
+        assertEquals(parseCommand("list-windows --all --format '%{all} %{window-id}' --json").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+        assertEquals(parseCommand("list-windows --all --format '%{window-id} %{all}'").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+        assertEquals(parseCommand("list-windows --all --format 'foo %{all}'").errorOrNil, "%{all} interpolation variable must be used alone, without other variables or text")
+    }
 }
