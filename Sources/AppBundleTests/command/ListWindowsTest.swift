@@ -283,6 +283,36 @@ struct ListWindowsTest {
         assertEquals(result.stdout, ["3", "1", "2", "10", "4"])
     }
 
+    @Test func testRunSortByDfsOrdersByMonitorFirst() async {
+        let monitors = setUpMonitorsForTests([
+            Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080),
+            Rect(topLeftX: 1920, topLeftY: 0, width: 1920, height: 1080),
+        ])
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
+        assertTrue(monitors[1].setVisibleWorkspace(Workspace.getOrCreate(byName: "a")))
+        assertTrue(monitors[0].setVisibleWorkspace(Workspace.getOrCreate(byName: "b")))
+        let result = await parseCommand("list-windows --all --sort-by dfs --format '%{window-id} %{monitor-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["2 1", "1 2"])
+    }
+
+    @Test func testRunSortByDfsSkipsTombstones() async {
+        let workspace = Workspace.getOrCreate(byName: "a")
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 3, parent: $0)
+            TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 4, parent: $0).lifeStatus = .invisible
+            }
+            TestWindow.new(id: 1, parent: $0)
+        }
+        workspace.normalizeContainers()
+        let result = await parseCommand("list-windows --all --sort-by dfs --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["3", "1"])
+    }
+
     @Test func testRunSortByAppNameAndWindowTitleIsTheDefault() async {
         Workspace.getOrCreate(byName: "a").rootTilingContainer.apply {
             TestWindow.new(id: 3, parent: $0)
