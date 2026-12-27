@@ -27,4 +27,17 @@ struct ListMonitorsTest {
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(try jsonKeys(result.stdout), FormatVar.MonitorFormatVar.allCases.map(\.rawValue).toSet())
     }
+
+    @Test func testIdentityAndFrameOfSeveralMonitors() async {
+        setUpWorkspacesForTests()
+        setUpMonitorsForTests([
+            Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080),
+            Rect(topLeftX: -1440, topLeftY: -100, width: 1440, height: 900),
+        ])
+        let result = await parseCommand(
+            "list-monitors --format '%{monitor-id} %{monitor-serial-number} %{monitor-x} %{monitor-y} %{monitor-width} %{monitor-height}'",
+        ).cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["1 2 -1440 -100 1440 900", "2 1 0 0 1920 1080"])
+    }
 }

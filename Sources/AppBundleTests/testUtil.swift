@@ -102,6 +102,9 @@ func simulateMonitorsChange(_ rects: [Rect]) {
             rect: rect,
             visibleRect: rect,
             isMain: rect.topLeftCorner == .zero,
+            vendorId: 1,
+            modelId: 2,
+            serialNumber: UInt32(index + 1),
         )
     }
 }

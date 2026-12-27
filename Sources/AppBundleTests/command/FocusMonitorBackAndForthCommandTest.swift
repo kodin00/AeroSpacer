@@ -99,6 +99,9 @@ private let secondMonitor = FakeMonitorInfo(rect: Rect(topLeftX: 1920, topLeftY:
 private struct FakeMonitorInfo: MonitorInfo {
     let monitorAppKitNsScreenScreensId = 1
     let name = "Fake Monitor"
+    let vendorId: UInt32 = 1
+    let modelId: UInt32 = 2
+    let serialNumber: UInt32 = 3
     let rect: Rect
     var visibleRect: Rect { rect }
     var width: CGFloat { rect.width }

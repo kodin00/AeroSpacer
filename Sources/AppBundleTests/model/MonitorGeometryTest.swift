@@ -90,5 +90,14 @@ struct MonitorGeometryTest {
 }
 
 private func testMonitorInfo(_ rect: Rect) -> MonitorInfo {
-    MonitorInfoImpl(monitorAppKitNsScreenScreensId: 1, name: "Test Monitor", rect: rect, visibleRect: rect, isMain: true)
+    MonitorInfoImpl(
+        monitorAppKitNsScreenScreensId: 1,
+        name: "Test Monitor",
+        rect: rect,
+        visibleRect: rect,
+        isMain: true,
+        vendorId: 1,
+        modelId: 2,
+        serialNumber: 3,
+    )
 }
