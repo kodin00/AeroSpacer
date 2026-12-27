@@ -90,4 +90,23 @@ struct BalanceSizesCommandTest {
         assertEquals(invisibleContainer.getWeight(orientation), 20)
         assertEquals(invisibleNestedWindow.getWeight(.v), 40)
     }
+
+    @Test func testBalanceSizesResetsClosedWindowsCache() async {
+        resetClosedWindowsCache()
+        defer { resetClosedWindowsCache() }
+        let workspace = Workspace.getOrCreate(byName: name)
+        let window1 = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, adaptiveWeight: 100)
+        let window2 = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, adaptiveWeight: 300)
+        let closedWindow = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
+        cacheClosedWindowIfNeeded()
+        closedWindow.unbindFromParent()
+        assertTrue(isInClosedWindowsCache(closedWindow.windowId))
+
+        await parseCommand("balance-sizes").cmdOrDie
+            .run(.defaultEnv.withWorkspaceName(name), .emptyStdin)
+
+        assertEquals(window1.hWeight, window2.hWeight)
+        // Otherwise, unlocking the screen would bring back the old sizes
+        assertFalse(isInClosedWindowsCache(closedWindow.windowId))
+    }
 }
