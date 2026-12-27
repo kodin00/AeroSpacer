@@ -3,27 +3,9 @@ import Common
 import Foundation
 import HotKey
 
-@MainActor private var hotkeys: [String: HotKey] = [:]
-
 @MainActor func resetHotKeys() {
-    // Explicitly unregister all hotkeys. We cannot always rely on destruction of the HotKey object to trigger
-    // unregistration because we might be running inside a hotkey handler that is keeping its HotKey object alive.
-    for (_, key) in hotkeys {
-        key.isEnabled = false
-    }
-    hotkeys = [:]
+    CarbonHotkeys.reset()
     DoubleTapModifierMonitor.shared.setBindings([:])
-}
-
-extension HotKey {
-    var isEnabled: Bool {
-        get { !isPaused }
-        set {
-            if isEnabled != newValue {
-                isPaused = !newValue
-            }
-        }
-    }
 }
 
 @MainActor var activeMode: String? = mainModeId
@@ -40,20 +22,11 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
         activeMode: activeMode,
         frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
     )
-    for (id, hotkey) in hotkeys where !bindings.keys.contains(id) {
-        hotkey.isEnabled = false
-    }
+    CarbonHotkeys.setBindings(bindings)
     var doubleTapBindings: [UInt: HotkeyBinding] = [:]
-    for (id, binding) in bindings {
-        switch binding.trigger {
-            case .keyCombo(let modifiers, let keyCode):
-                if let hotkey = hotkeys[id] {
-                    hotkey.isEnabled = true
-                } else {
-                    hotkeys[id] = HotKey(key: keyCode, modifiers: modifiers, keyDownHandler: { onHotkeyPressed(binding) })
-                }
-            case .doubleTapModifier(let modifier):
-                doubleTapBindings[modifier.rawValue] = binding
+    for binding in bindings.values {
+        if case .doubleTapModifier(let modifier) = binding.trigger {
+            doubleTapBindings[modifier.rawValue] = binding
         }
     }
     DoubleTapModifierMonitor.shared.setBindings(doubleTapBindings)
