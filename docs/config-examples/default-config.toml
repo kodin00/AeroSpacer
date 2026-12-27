@@ -26,6 +26,12 @@ enable-normalization-opposite-orientation-for-nested-containers = true
 # You can set 0 to disable the padding feature
 accordion-padding = 30
 
+# Limit the width of a single window (or a single accordion) on wide monitors. Disabled by default
+# See: https://nikitabobko.github.io/AeroSpace/guide#single-window-max-aspect-ratio
+# single-window-max-aspect-ratio = '16:9'
+# Possible values: all|horizontal|vertical|none
+apply-aspect-to-accordion = 'all'
+
 # Possible values: tiles|accordion
 default-root-container-layout = 'tiles'
 
