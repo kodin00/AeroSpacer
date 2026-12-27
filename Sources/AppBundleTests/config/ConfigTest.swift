@@ -98,6 +98,17 @@ struct ConfigTest {
         assertEquals(errors, ["[ERROR] keybindings-disabled-for-frontmost-apps[1]: Expected type is \'String\'. But actual type is \'Int\'"])
     }
 
+    @Test func testParseRevealWorkspaceOnPassiveFocus() {
+        let result = parseConfig(
+            """
+            reveal-workspace-on-passive-focus = false
+            """,
+        )
+        assertEquals(result.errors, [])
+        assertEquals(result.config.revealWorkspaceOnPassiveFocus, false)
+        assertEquals(parseConfig("").config.revealWorkspaceOnPassiveFocus, true)
+    }
+
     @Test func testExecOnWorkspaceChangeDifferentTypesError() {
         let errors = parseConfig(
             """

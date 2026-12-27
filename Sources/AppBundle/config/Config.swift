@@ -54,6 +54,8 @@ struct Config: Withable {
     var keyMapping = KeyMapping()
     var keybindingsDisabledForFrontmostApps: [String] = []
     var execConfig: ExecConfig = ExecConfig()
+    /// Also see: RefreshSessionEvent.canRevealNativeFocusedWorkspace
+    var revealWorkspaceOnPassiveFocus: Bool = true
     var focusFollowsMouse: FocusFollowsMouse = FocusFollowsMouse()
 
     var onFocusChanged: Shell<any Command> = .empty

@@ -162,6 +162,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "single-window-max-aspect-ratio": Parser(\.singleWindowMaxAspectRatio, parseSingleWindowMaxAspectRatio),
     "apply-aspect-to-accordion": Parser(\.applyAspectToAccordion, parseApplyAspectOrientation),
     "focus-follows-mouse": Parser(\.focusFollowsMouse, parseFocusFollowsMouse),
+    "reveal-workspace-on-passive-focus": Parser(\.revealWorkspaceOnPassiveFocus, parseBool),
     "workspace-to-monitor-force-assignment": Parser(\.workspaceToMonitorForceAssignment, parseWorkspaceToMonitorAssignment),
     "on-window-detected": Parser(\.onWindowDetected, parseOnWindowDetectedArray),
 

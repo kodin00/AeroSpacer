@@ -17,6 +17,13 @@ start-at-login = false
 # After setting this to true, reload once manually to start the auto-reloading
 auto-reload-config = false
 
+# Switch to an invisible workspace when macOS focuses one of its windows on its own
+# Set it to 'false' to stay where you are when a background app activates itself
+# Beware that cmd-tab, Dock and launchers (Spotlight, Raycast) usually don't switch workspaces then either
+# See: https://nikitabobko.github.io/AeroSpace/guide#reveal-workspace-on-passive-focus
+# Fallback value (if you omit the key): reveal-workspace-on-passive-focus = true
+reveal-workspace-on-passive-focus = true
+
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
