@@ -169,7 +169,7 @@ exec-on-workspace-change = [
 [#show-aerospace-workspaces-in-stablebar]
 == Show AeroSpace workspaces in StableBar
 
-link:https://github.com/Seb-GRAF/StableBar[StableBar] reads AeroSpace workspaces itself through `aerospace subscribe`, so it needs no `exec-on-workspace-change` or `on-focus-changed` callbacks.
+link:https://github.com/stablebox/StableBar[StableBar] reads AeroSpace workspaces itself through `aerospace subscribe`, so it needs no `exec-on-workspace-change` or `on-focus-changed` callbacks.
 
 To keep windows clear of the bar, set `outer.top` in the `[gaps]` table to the bar's height (40 by default):
 
