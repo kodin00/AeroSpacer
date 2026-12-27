@@ -61,7 +61,7 @@ func applyFocusCacheObservation(
                 }
                 lastKnownNativeFocusedWindowId = nativeFocused?.windowId
             }
-            nativeFocused?.macAppUnsafe.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
+            (nativeFocused?.app as? MacApp)?.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
         },
         reassert: { targetWindowId in
             Window.get(byId: targetWindowId)?.macAppUnsafe.reassertWindowFocus(targetWindowId)
