@@ -15,6 +15,8 @@ struct FlattenWorkspaceTreeCommand: Command {
         for window in root.allLeafWindowsRecursive {
             window.bind(to: root, adaptiveWeight: equalWeight, index: INDEX_BIND_LAST)
         }
+        // Remove the emptied containers. The next command of the same binding must not see them
+        workspace.normalizeContainers()
         return .succ
     }
 }
