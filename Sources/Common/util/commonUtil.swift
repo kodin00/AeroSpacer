@@ -49,7 +49,7 @@ public func dieT<T>(_ __message: String = "", fileId: MyFileId = #myFileId) -> T
             filenameIfConsoleApp: recursionDetectorDuringTermination
                 ? "aerospace-runtime-error-recursion.txt"
                 : "aerospace-runtime-error.txt",
-            title: "AeroSpace Runtime Error",
+            title: "AeroSpacer Runtime Error",
             message: message,
         )
     }
@@ -95,11 +95,11 @@ public enum RefreshSessionEvent: Sendable, CustomStringConvertible {
     /// Whether the workspace of the native focused window may be revealed if `reveal-workspace-on-passive-focus = false`.
     ///
     /// Commands and focus-follows-mouse choose what to focus themselves. They must not follow the native focus on top of
-    /// that, otherwise a status bar that queries AeroSpace when an app gets activated would reveal the workspace
+    /// that, otherwise a status bar that queries AeroSpacer when an app gets activated would reveal the workspace
     public var canRevealNativeFocusedWorkspace: Bool {
         switch self {
             case .globalObserverLeftMouseUp, .menuBarButton, .startup: true
-            case .socketServer(let args): args is EnableCmdArgs // The user could have focused anything while AeroSpace was disabled
+            case .socketServer(let args): args is EnableCmdArgs // The user could have focused anything while AeroSpacer was disabled
             case .ax, .configAutoReload, .focusFollowsMouse, .globalObserver, .hotkeyBinding, .resetManipulatedWithMouse: false
         }
     }
