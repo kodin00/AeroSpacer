@@ -191,4 +191,19 @@ struct TreeNodeTest {
 
         assertEquals(workspace.mostRecentWindowRecursive, floating)
     }
+
+    @Test func testDefaultRootContainerOrientationAuto() {
+        config.defaultRootContainerOrientation = .auto
+        let monitors = setUpMonitorsForTests([
+            Rect(topLeftX: 0, topLeftY: 0, width: 2560, height: 1440),
+            Rect(topLeftX: 2560, topLeftY: 0, width: 1440, height: 2560),
+        ])
+        let wideMonitorWorkspace = Workspace.getOrCreate(byName: "a")
+        assertTrue(wideMonitorWorkspace.focusWorkspace())
+        let tallMonitorWorkspace = Workspace.getOrCreate(byName: "b")
+        assertTrue(monitors[1].setVisibleWorkspace(tallMonitorWorkspace))
+
+        assertEquals(wideMonitorWorkspace.rootTilingContainer.orientation, .h)
+        assertEquals(tallMonitorWorkspace.rootTilingContainer.orientation, .v)
+    }
 }
