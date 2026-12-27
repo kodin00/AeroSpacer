@@ -39,7 +39,7 @@ final class TestWindow: Window, CustomStringConvertible {
         testApp.focusedWindow = self
     }
 
-    override func closeAxWindow() {
+    override func closeAxWindow() async {
         unbindFromParent()
     }
 

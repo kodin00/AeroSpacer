@@ -136,7 +136,7 @@ final class MacWindow: Window {
         macApp.nativeFocus(windowId)
     }
 
-    override func closeAxWindow() {
+    @MainActor override func closeAxWindow() async {
         garbageCollect(skipClosedWindowsCache: true)
         macApp.closeAndUnregisterAxWindow(windowId)
     }

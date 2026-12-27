@@ -25,7 +25,7 @@ struct CloseCommand: Command {
                 return .fail(io.err("Failed to quit '\(window.app.name ?? "Unknown app")'"))
             }
         } else {
-            window.closeAxWindow()
+            await window.closeAxWindow()
             return .succ
         }
     }
