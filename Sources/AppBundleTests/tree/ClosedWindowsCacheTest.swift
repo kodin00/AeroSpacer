@@ -206,6 +206,32 @@ struct ClosedWindowsCacheTest {
         assertEquals(restoredWindow.nodeWorkspace, workspace1)
         assertEquals(mainMonitorInfo.visibleWorkspace, workspace1)
     }
+
+    @Test func testReusedIdAfterUnlockIsTreatedAsNewWindow() async throws {
+        let workspace1 = Workspace.getOrCreate(byName: "1")
+        let workspace2 = Workspace.getOrCreate(byName: "2")
+        let window1 = TestWindow.new(id: 1, parent: workspace1.rootTilingContainer)
+        let window2 = TestWindow.new(id: 2, parent: workspace2.rootTilingContainer)
+        assertEquals(workspace1.focusWorkspace(), true)
+        assertEquals(workspace2.focusWorkspace(), true)
+
+        // Lock and unlock screen
+        simulateWindowDeath(window1)
+        simulateWindowDeath(window2)
+        let restoredWindow1 = TestWindow.new(id: 1, parent: workspace1.rootTilingContainer)
+        assertEquals(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: restoredWindow1), true)
+        let restoredWindow2 = TestWindow.new(id: 2, parent: workspace2.rootTilingContainer)
+        assertEquals(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: restoredWindow2), true)
+
+        simulateWindowDeath(restoredWindow2)
+        assertEquals(workspace1.focusWorkspace(), true)
+
+        // macOS reuses the id for a new window
+        let newWindow = TestWindow.new(id: 2, parent: workspace1.rootTilingContainer)
+        assertEquals(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: newWindow), false)
+        assertEquals(newWindow.nodeWorkspace, workspace1)
+        assertEquals(mainMonitorInfo.visibleWorkspace, workspace1)
+    }
 }
 
 // Mimics MacWindow.garbageCollect

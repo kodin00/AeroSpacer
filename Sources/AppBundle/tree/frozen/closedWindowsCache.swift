@@ -58,7 +58,9 @@ struct FrozenWorkspace: Sendable {
     if !skipSnapshot {
         let allWs = Workspace.all
         let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
-        if !allWindowIds.isSubset(of: closedWindowsCache.windowIds) { // not cached yet
+        // All windows that died on the lock screen are back. Without a new snapshot, they would count as dead forever
+        let isEveryoneBack = !closedWindowsCache.closedWindowIds.isEmpty && allWindowIds == closedWindowsCache.windowIds
+        if !allWindowIds.isSubset(of: closedWindowsCache.windowIds) || isEveryoneBack { // not cached yet
             closedWindowsCache = FrozenWorld(
                 monitors: Monitor.all.map(FrozenMonitor.init),
                 windowIds: allWindowIds,
