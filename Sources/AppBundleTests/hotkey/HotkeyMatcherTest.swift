@@ -55,7 +55,7 @@ struct HotkeyMatcherTest {
     }
 
     @Test func testBindingsChangeWhileTheKeyIsHeld() {
-        // The hotkey switches the mode, disables AeroSpace, reloads the config, or focuses an excluded app
+        // The hotkey switches the mode, disables AeroSpacer, reloads the config, or focuses an excluded app
         for newBindings in [[], [binding([], .r)]] {
             var matcher = matcher(binding(.option, .r))
             assertEquals(matcher.down(.r, .leftOption), "alt-r")

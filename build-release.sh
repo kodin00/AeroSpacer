@@ -68,13 +68,13 @@ set +m
 ### PACK ###
 ############
 
-mkdir -p ".release/AeroSpace-v$build_version/manpage" && cp .man/*.1 ".release/AeroSpace-v$build_version/manpage"
-cp -r ./legal ".release/AeroSpace-v$build_version/legal"
-cp -r .shell-completion ".release/AeroSpace-v$build_version/shell-completion"
+mkdir -p ".release/AeroSpacer-v$build_version/manpage" && cp .man/*.1 ".release/AeroSpacer-v$build_version/manpage"
+cp -r ./legal ".release/AeroSpacer-v$build_version/legal"
+cp -r .shell-completion ".release/AeroSpacer-v$build_version/shell-completion"
 cd .release
-    mkdir -p "AeroSpace-v$build_version/bin" && cp -r aerospace "AeroSpace-v$build_version/bin"
-    cp -r AeroSpace.app "AeroSpace-v$build_version"
-    zip -r "AeroSpace-v$build_version.zip" "AeroSpace-v$build_version"
+    mkdir -p "AeroSpacer-v$build_version/bin" && cp -r aerospace "AeroSpacer-v$build_version/bin"
+    cp -r AeroSpacer.app "AeroSpacer-v$build_version"
+    zip -r "AeroSpacer-v$build_version.zip" "AeroSpacer-v$build_version"
 cd -
 
 #################
@@ -83,7 +83,7 @@ cd -
 for cask_name in aerospace aerospace-dev; do
     ./script/build-brew-cask.sh \
         --cask-name "$cask_name" \
-        --zip-uri ".release/AeroSpace-v$build_version.zip" \
+        --zip-uri ".release/AeroSpacer-v$build_version.zip" \
         --build-version "$build_version"
 done
 

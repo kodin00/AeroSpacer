@@ -9,9 +9,9 @@ aerospace [-h|--help] [-v|--version] <subcommand> [<subcommand-options>...] [<su
 
 == Description
 
-AeroSpace is an i3-like tiling window manager for macOS
+AeroSpacer is an i3-like tiling window manager for macOS
 
-*aerospace* command line program is used to manipulate AeroSpace and query its state.
+*aerospace* command line program is used to manipulate AeroSpacer and query its state.
 
 See https://nikitabobko.github.io/AeroSpace/commands for available <subcommand> options
 

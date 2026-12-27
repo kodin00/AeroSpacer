@@ -310,7 +310,7 @@ struct NativeTabsTest {
         tracker.expectStep(alive: [1, 2, 3, 4], listed: [1, 3, 4], statuses: [barA: .hosted(host: 3, tabCount: 2)], lifeStatuses: [1: .alive, 3: .alive, 4: .alive], takeovers: [(2, 3)])
     }
 
-    /// AeroSpace garbage collects the window (and moves the focus) once its id disappears, and it runs on-window-detected and
+    /// AeroSpacer garbage collects the window (and moves the focus) once its id disappears, and it runs on-window-detected and
     /// broadcasts window-detected once a new id appears. None of that must happen when the user switches tabs
     @Test func testSwitchingTabsKeepsWindowId() {
         let window = OpaqueWindowId(100)

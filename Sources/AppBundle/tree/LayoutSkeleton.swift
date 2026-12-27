@@ -22,7 +22,7 @@ import Common
 /// - `others` — swallows the windows that aren't assigned to placeholder slots. Must appear exactly once
 /// - `@0.6` — optional weight of a container, a placeholder slot or `others`
 ///
-/// The skeleton is a *normalization*: AeroSpace reshapes the workspace on every layout pass and collapses unfilled
+/// The skeleton is a *normalization*: AeroSpacer reshapes the workspace on every layout pass and collapses unfilled
 /// placeholders. Users never change the skeleton at runtime, they only change the set of windows.
 ///
 /// Windows fill the slots in the tree order, so the resolved tree preserves the visual order of the windows:

@@ -16,7 +16,7 @@ enum AxHitTestResult {
     }
 }
 
-/// Finds the topmost window at the point, no matter if AeroSpace manages it or not
+/// Finds the topmost window at the point, no matter if AeroSpacer manages it or not
 @concurrent
 nonisolated func axHitTest(_ location: Point) async -> AxHitTestResult {
     var element: AXUIElement?

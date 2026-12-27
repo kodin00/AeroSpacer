@@ -1,7 +1,7 @@
 # Xcode project configuration. Managed by https://github.com/yonaskolb/XcodeGen
 # Xcode is only used to build the release App Bundle. Debug builds only use Swift Package Manager
 
-name: AeroSpace
+name: AeroSpacer
 
 packages:
   AeroSpacePackage:
@@ -26,7 +26,7 @@ settings:
     CODE_SIGN_IDENTITY: $(AEROSPACE_CODE_SIGN_IDENTITY)
 
 targets:
-  AeroSpace:
+  AeroSpacer:
     type: application
     platform: macOS
     sources:
@@ -39,16 +39,16 @@ targets:
     settings:
       configs:
         Debug:
-          PRODUCT_NAME: AeroSpace-Debug
+          PRODUCT_NAME: AeroSpacer-Debug
           PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace.debug
         Release:
-          PRODUCT_NAME: AeroSpace
+          PRODUCT_NAME: AeroSpacer
           PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace
           SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
           GCC_TREAT_WARNINGS_AS_ERRORS: YES
           OTHER_LDFLAGS: $(inherited) $(AEROSPACE_BUILD_INFO_LDFLAGS)
     entitlements:
-      path: ../resources/AeroSpace.entitlements
+      path: ../resources/AeroSpacer.entitlements
       properties:
         # Accessibility API doesn't work in sandboxed apps
         com.apple.security.app-sandbox: false

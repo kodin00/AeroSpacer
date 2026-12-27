@@ -9,11 +9,11 @@ mkdir .tmp-published-site && cd .tmp-published-site
 
 git init
 git fetch .. generated-html
-git fetch https://github.com/nikitabobko/AeroSpace.git generated-html
+git fetch https://github.com/kodin00/AeroSpacer.git generated-html
 git checkout FETCH_HEAD
 rm -rf -- ./*
 cp -r ../.site/* .
 
 git add --all
 git commit -m 'EMPTY MESSAGE'
-git push git@github.com:nikitabobko/AeroSpace.git HEAD:generated-html
+git push git@github.com:kodin00/AeroSpacer.git HEAD:generated-html

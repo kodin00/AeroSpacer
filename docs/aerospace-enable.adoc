@@ -21,9 +21,9 @@ aerospace enable [-h|--help] off [--fail-if-noop] [--keep-windows-hidden]
 // tag::body[]
 {manpurpose}
 
-When you disable AeroSpace, windows from currently invisible workspaces will be placed to the visible area of the screen
+When you disable AeroSpacer, windows from currently invisible workspaces will be placed to the visible area of the screen
 
-Key events are not intercepted when AeroSpace is disabled
+Key events are not intercepted when AeroSpacer is disabled
 
 // =========================================================== Options
 include::util/conditional-options-header.adoc[]
@@ -32,9 +32,9 @@ include::util/conditional-options-header.adoc[]
 --fail-if-noop:: Exit with non-zero exit code if already in the requested mode
 
 --keep-windows-hidden::
-Don't place windows from currently invisible workspaces to the visible area of the screen when AeroSpace is disabled.
-Windows stay where they are until AeroSpace is enabled again.
-The flag is useful when you want to temporarily disable AeroSpace, e.g. to drag a browser tab to another window
+Don't place windows from currently invisible workspaces to the visible area of the screen when AeroSpacer is disabled.
+Windows stay where they are until AeroSpacer is enabled again.
+The flag is useful when you want to temporarily disable AeroSpacer, e.g. to drag a browser tab to another window
 
 // end::body[]
 

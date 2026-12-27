@@ -15,7 +15,7 @@ func isManipulatedWithMouse(_ window: Window) async throws -> Bool {
 
 /// Tiling windows whose layout rect, widened by resizeBorderWidth, contained the last left mouse down location.
 /// A move or resize that comes while the button is down counts as a mouse drag only for these windows. Otherwise
-/// AeroSpace's own moves look like drags: when an app activates a window of a hidden workspace during a click
+/// AeroSpacer's own moves look like drags: when an app activates a window of a hidden workspace during a click
 /// elsewhere, unhiding the window moves it, and the window was moved to the workspace under the mouse.
 /// The snapshot is taken at mouse down, because the rects change while the window is resized
 @MainActor private var windowIdsUnderLeftMouseDown: Set<OpaqueWindowId> = []

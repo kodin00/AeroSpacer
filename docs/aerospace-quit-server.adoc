@@ -2,7 +2,7 @@
 include::util/man-attributes.adoc[]
 :manname: aerospace-quit-server
 // tag::purpose[]
-:manpurpose: Quit AeroSpace.app
+:manpurpose: Quit AeroSpacer.app
 // end::purpose[]
 
 // =========================================================== Synopsis
@@ -19,10 +19,10 @@ aerospace quit-server [-h|--help]
 // tag::body[]
 {manpurpose}
 
-The effect is the same as clicking "Quit AeroSpace" in the menu bar.
-All windows of inactive workspaces are made visible again before AeroSpace.app quits.
+The effect is the same as clicking "Quit AeroSpacer" in the menu bar.
+All windows of inactive workspaces are made visible again before AeroSpacer.app quits.
 
-The command works even if AeroSpace is disabled with `aerospace enable off`.
+The command works even if AeroSpacer is disabled with `aerospace enable off`.
 
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]

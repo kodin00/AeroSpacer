@@ -90,7 +90,7 @@ final class MacWindow: Window {
         if MacWindow.allWindowsMap.removeValue(forKey: windowId) == nil {
             return
         }
-        // macOS focused another window of the app on another workspace, because this window died. AeroSpace stays on the
+        // macOS focused another window of the app on another workspace, because this window died. AeroSpacer stays on the
         // workspace of the dead window, so don't follow that focus after the guard is gone
         let suppressedNativeFocus = NativeFocusReboundGuard.shared.clearIfTarget(windowId)
         if let suppressedNativeFocus { setLastKnownNativeFocusedWindow(suppressedNativeFocus) }
@@ -345,7 +345,7 @@ extension WindowDetectedCallback {
     }
 }
 
-/// Decides whether the garbage collection of a destroyed window must natively focus the window that AeroSpace
+/// Decides whether the garbage collection of a destroyed window must natively focus the window that AeroSpacer
 /// restores on the dead window's workspace. `focused*` describe the focus right before the restoration.
 @MainActor
 func mustNativeFocusAfterWindowDestruction(
@@ -360,6 +360,6 @@ func mustNativeFocusAfterWindowDestruction(
     // Don't force focus while the same app stays focused on the dead window's workspace, it would close
     //   the app's own transient windows. "Apple Reminders popup" bug: https://github.com/nikitabobko/AeroSpace/issues/201
     // But do force it when macOS handed the focus to a window of the same app on another workspace,
-    //   otherwise AeroSpace switches back to the dead window's workspace while macOS keeps the focus elsewhere.
+    //   otherwise AeroSpacer switches back to the dead window's workspace while macOS keeps the focus elsewhere.
     focusedAppPid != deadWindowAppPid || focusedWorkspace != deadWindowWorkspace || isNativeFocusOnAnotherWorkspace
 }

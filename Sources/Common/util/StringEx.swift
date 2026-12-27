@@ -81,7 +81,7 @@ extension String {
                     switch token {
                         case .literal(let literal): .success(literal)
                         case .interVar(let value):
-                            variables[value].toResult("Env variable '\(value)' isn't presented in AeroSpace.app env vars, "
+                            variables[value].toResult("Env variable '\(value)' isn't presented in AeroSpacer.app env vars, "
                                 + "or not available for interpolation (because it's mutated)")
                     }
                 }

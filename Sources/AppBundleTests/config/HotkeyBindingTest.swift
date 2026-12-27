@@ -29,7 +29,7 @@ struct HotkeyBindingTest {
         assertEquals(ids("main", "com.example.vnc"), [])
         assertEquals(ids("service", "com.example.vnc"), [])
 
-        // AeroSpace is disabled
+        // AeroSpacer is disabled
         assertEquals(ids(nil, "com.example.editor"), [])
         assertEquals(ids(nil, "com.example.vnc"), [])
     }

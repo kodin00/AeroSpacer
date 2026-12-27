@@ -73,7 +73,7 @@ private let holdKeyCandidates: NSEvent.ModifierFlags = [.command, .control, .opt
 @MainActor var isMruCycleActive: Bool { activeMruCycle != nil }
 
 /// Windows of the workspace that 'focus mru-next|mru-prev' cycles through, most recently used first.
-/// Windows that have never been focused (e.g. right after AeroSpace startup) go last, in DFS order
+/// Windows that have never been focused (e.g. right after AeroSpacer startup) go last, in DFS order
 @MainActor func mruOrderedWindows(_ workspace: Workspace) -> [Window] {
     let candidates = workspace.allLeafWindowsRecursive.filter { isMruCandidate($0, workspace) }
     let candidatesById = Dictionary(candidates.map { ($0.windowId, $0) }, uniquingKeysWith: { first, _ in first })
@@ -92,7 +92,7 @@ private let holdKeyCandidates: NSEvent.ModifierFlags = [.command, .control, .opt
 }
 
 /// Tiling and floating windows of the workspace. Windows of hidden apps and macOS native fullscreen windows stay in
-/// the workspace, but focusWindow() can't really focus them (it would succeed only in AeroSpace's model).
+/// the workspace, but focusWindow() can't really focus them (it would succeed only in AeroSpacer's model).
 /// Checked both when the cycle snapshot is taken and on every step: the window could change since the snapshot
 @MainActor private func isMruCandidate(_ window: Window, _ workspace: Workspace) -> Bool {
     window.lifeStatus.isInhabited &&
@@ -159,8 +159,8 @@ private let holdKeyCandidates: NSEvent.ModifierFlags = [.command, .control, .opt
 /// A missed release would leave the cycle active, and the next hotkey press would continue the stale cycle instead of
 /// starting a new one. That's why there are three observers:
 /// 1. Global monitor: modifier changes sent to other apps. The primary one, it's exact
-/// 2. Local monitor: modifier changes sent to AeroSpace itself (the global monitor doesn't see them),
-///    e.g. when AeroSpace's config error window is frontmost
+/// 2. Local monitor: modifier changes sent to AeroSpacer itself (the global monitor doesn't see them),
+///    e.g. when AeroSpacer's config error window is frontmost
 /// 3. Polling: a safety net for events neither monitor receives. It's not enough alone: a release and re-press
 ///    faster than the poll interval would be missed, and two quick alt-tab presses would walk instead of toggling
 @MainActor private func startMruReleaseObserversIfNeeded() {

@@ -68,19 +68,19 @@ enum HotkeyEventTap {
 
     private static func reportFailure() {
         let body = """
-            macOS didn't let AeroSpace listen to the keyboard (CGEvent.tapCreate failed).
+            macOS didn't let AeroSpacer listen to the keyboard (CGEvent.tapCreate failed).
 
             - Bindings with side-specific modifiers (e.g. lalt-h) and double-tap bindings (e.g. alt-alt) don't work
             - Other bindings fall back to the old macOS API, and should still work
 
-            Please check that AeroSpace is enabled in System Settings -> Privacy & Security -> Accessibility.
-            If it is, then remove it from the list, add it again, and restart AeroSpace.
+            Please check that AeroSpacer is enabled in System Settings -> Privacy & Security -> Accessibility.
+            If it is, then remove it from the list, add it again, and restart AeroSpacer.
             """
         // Don't hide config errors
         let previous = MessageModel.shared.message?.body
         if previous?.contains(body) == true { return }
         MessageModel.shared.message = Message(
-            description: "AeroSpace Keyboard Shortcuts",
+            description: "AeroSpacer Keyboard Shortcuts",
             body: [previous, body].filterNotNil().joined(separator: "\n\n"),
             containsWarnings: true,
         )

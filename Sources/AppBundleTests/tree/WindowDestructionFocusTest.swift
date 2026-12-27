@@ -29,7 +29,7 @@ struct WindowDestructionFocusTest {
     }
 
     // macOS hands the focus to a window of the same app on another workspace, e.g. on another monitor.
-    // AeroSpace switches back to the dead window's workspace, so macOS must follow.
+    // AeroSpacer switches back to the dead window's workspace, so macOS must follow.
     @Test func testNativeFocusWhenSameAppIsFocusedOnAnotherWorkspace() {
         #expect(mustNativeFocusAfterWindowDestruction(
             focusedAppPid: 1,

@@ -144,7 +144,7 @@ struct FocusMruCommandTest {
         assertEquals(focusedId, 2)
         w2.unbindFromParent() // The window the cycle is on gets closed
         forgetWindowInMru(2) // What MacWindow.garbageCollect does
-        focusAndRecord(w1) // AeroSpace moves the focus elsewhere
+        focusAndRecord(w1) // AeroSpacer moves the focus elsewhere
         assertEquals(isMruCycleActive, false)
         assertEquals(windowMruIdsForTests, [1, 3]) // 2 must not come back
     }
