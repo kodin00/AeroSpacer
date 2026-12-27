@@ -10,7 +10,7 @@ enum NativeFocusObservationDecision: Equatable, Sendable {
 
 // Guards against cross-monitor same-app activation rebounds (#1 / #101) using only public APIs.
 //
-// When AeroSpace activates a multi-window app on a multi-monitor setup via nsApp.activate(),
+// When AeroSpacer activates a multi-window app on a multi-monitor setup via nsApp.activate(),
 // LaunchServices/AppKit can asynchronously restore that app's previous key window (often an
 // off-screen window on another monitor) ~35-100ms later. While this guard is armed for that
 // target window and PID, observing a sibling window of the same PID suppresses workspace

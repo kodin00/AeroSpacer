@@ -160,7 +160,7 @@ private func dumpAppWindowsDebugInfo(_ appBundleId: String, _ io: CmdIo) async -
             return .fail(io.err("No running application with app-bundle-id '\(appBundleId)'"))
         }
         return .fail(io.err(running.lazy.map {
-            "Application '\(appBundleId)' (pid=\($0.processIdentifier), activationPolicy=\($0.activationPolicy.prettyDescription)) is running, but it's not registered in AeroSpace"
+            "Application '\(appBundleId)' (pid=\($0.processIdentifier), activationPolicy=\($0.activationPolicy.prettyDescription)) is running, but it's not registered in AeroSpacer"
         }.joined(separator: "\n")))
     }
     var entries: [String] = []

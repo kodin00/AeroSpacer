@@ -50,7 +50,7 @@ func windowToFocusOnHover(_ hit: AxHitTestResult, _ location: Point, _ workspace
 func managedWindowUnderMouse(_ hitWindow: Window?, _ location: Point, _ workspace: Workspace) async throws -> Window? {
     guard let window = hitWindow, window.nodeWorkspace === workspace else { return nil }
 
-    // Preserve AeroSpace's floating-window priority when the actual window under the pointer is managed.
+    // Preserve AeroSpacer's floating-window priority when the actual window under the pointer is managed.
     // If the actual window is unmanaged, the guard above returns before this geometry fallback so transient
     // overlays such as Choosy aren't dismissed in favor of a managed window behind them.
     guard case .tilingContainer = window.windowParentCases, !window.isFullscreen else { return window }

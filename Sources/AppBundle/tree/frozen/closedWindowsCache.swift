@@ -5,9 +5,9 @@ import Common
 /// First line of defence against lock screen
 ///
 /// When you lock the screen, all accessibility API becomes unobservable (all attributes become empty, window id
-/// becomes nil, etc.) which tricks AeroSpace into thinking that all windows were closed.
-/// That's why every time a window dies AeroSpace caches the "entire world" (unless window is already presented in the cache)
-/// so that once the screen is unlocked, AeroSpace could restore windows to where they were
+/// becomes nil, etc.) which tricks AeroSpacer into thinking that all windows were closed.
+/// That's why every time a window dies AeroSpacer caches the "entire world" (unless window is already presented in the cache)
+/// so that once the screen is unlocked, AeroSpacer could restore windows to where they were
 ///
 /// macOS reuses window ids. When a window dies and its id is reused for a new window, it's not a lock screen.
 /// The lock screen makes all windows disappear, while id reuse after ordinary closes leaves other cached windows alive.

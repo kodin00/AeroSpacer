@@ -70,7 +70,7 @@ private let maxRetryDelay: Duration = .seconds(5)
                         }
                         self.watchSocket()
                     case .failed(let error):
-                        self.logFailureOnce("AeroSpace socket listener failed: \(error)")
+                        self.logFailureOnce("AeroSpacer socket listener failed: \(error)")
                         self.cancelWatcher()
                         candidate.cancel()
                     case .cancelled:
@@ -112,7 +112,7 @@ private let maxRetryDelay: Duration = .seconds(5)
             MainActor.checkIsolated {
                 guard let self, let source, self.watcher === source,
                       self.identity() != self.socketIdentity else { return }
-                NSLog("AeroSpace socket pathname disappeared; rebinding listener")
+                NSLog("AeroSpacer socket pathname disappeared; rebinding listener")
                 self.cancelWatcher()
                 self.listener?.cancel()
             }
@@ -146,7 +146,7 @@ private let maxRetryDelay: Duration = .seconds(5)
                 return
             }
             do { try self.bind() } catch {
-                self.logFailureOnce("AeroSpace socket rebind failed: \(error)")
+                self.logFailureOnce("AeroSpacer socket rebind failed: \(error)")
                 self.scheduleBind()
             }
         }

@@ -29,9 +29,9 @@ The intended usage is the following:
 . Focus problematic window or make the window appear.
 . Run the command one more time to stop the debug session recording and print the results
 
-If the problematic window can't be focused, or if AeroSpace doesn't detect the window at all,
+If the problematic window can't be focused, or if AeroSpacer doesn't detect the window at all,
 use `--app-bundle-id` flag to dump debug information about all AX windows of the application,
-including AX windows that are not treated as windows from AeroSpace perspective.
+including AX windows that are not treated as windows from AeroSpacer perspective.
 You can get the app-bundle-id of running applications with `aerospace list-apps` command.
 
 `debug-windows` command is *not stable API*.
@@ -49,7 +49,7 @@ Usage of this flag disables interactive mode.
 
 --app-bundle-id <app-bundle-id>::
 Print debug information of all AX windows of the specified application right away,
-including AX windows that are not treated as windows from AeroSpace perspective.
+including AX windows that are not treated as windows from AeroSpacer perspective.
 Usage of this flag disables interactive mode.
 
 // end::body[]

@@ -169,7 +169,7 @@ final class MacApp: AbstractApp {
         // Beware of the macOS bug: https://github.com/nikitabobko/AeroSpace/issues/101
         // On multi-monitor setups, even with "Displays have separate Spaces" disabled, an app's own
         // key window can drift across monitors (or remain on an off-screen window on another monitor)
-        // relative to AeroSpace's last observation. Only single-window apps can safely skip per-window
+        // relative to AeroSpacer's last observation. Only single-window apps can safely skip per-window
         // targeting across monitors when "Displays have separate Spaces" is off.
         let isMultiMonitor = globalUnsortedMonitorInfos.count > 1
         if shouldUseFastNativeFocus(
@@ -397,7 +397,7 @@ final class MacApp: AbstractApp {
                         enumeratedIds.insert(id)
                         result.append((id, dumpWindow(id, ax)))
                     case .res(nil):
-                        let failure: [String: Json] = ["Aero.debug.windowIdFailed": .string("The AX window doesn't have window id. AeroSpace ignores such AX windows")]
+                        let failure: [String: Json] = ["Aero.debug.windowIdFailed": .string("The AX window doesn't have window id. AeroSpacer ignores such AX windows")]
                         result.append((nil, dumpWindow(nil, ax) + failure))
                     case .timeout:
                         result.append((nil, dumpWindow(nil, ax) + ["Aero.debug.windowIdFailed": .string("timeout")]))

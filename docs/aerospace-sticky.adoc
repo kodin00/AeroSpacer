@@ -27,7 +27,7 @@ A sticky window stays on the screen when you switch workspaces: it moves along t
 `layout tiling` makes the window tiling and turns the sticky mode off.
 
 Like other floating windows, a sticky window can be covered by other windows.
-Sticky mode isn't remembered when AeroSpace restarts.
+Sticky mode isn't remembered when AeroSpacer restarts.
 
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]

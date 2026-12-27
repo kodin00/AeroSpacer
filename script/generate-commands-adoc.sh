@@ -23,7 +23,7 @@ EOF
 cat <<EOF > ./docs/commands.adoc
 // FILE IS GENERATED FROM docs/aerospace-*.adoc files
 // TO REGENERATE THE FILE RUN generate.sh
-= AeroSpace Commands
+= AeroSpacer Commands
 include::util/site-attributes.adoc[]
 
 include::util/header.adoc[]

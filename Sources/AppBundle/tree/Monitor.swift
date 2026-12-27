@@ -106,7 +106,7 @@ extension MonitorInfo {
         if let existing = pointToMonitor[rect.topLeftCorner] ?? pointToMonitor.values.minBy({ ($0.info.rect.topLeftCorner - rect.topLeftCorner).vectorLength }) {
             return existing
         }
-        // No monitor has ever been known, e.g. AeroSpace started without displays.
+        // No monitor has ever been known, e.g. AeroSpacer started without displays.
         // Materialize the main monitor so that callers still get a workspace
         let fallback = Monitor(mainMonitorInfo)
         pointToMonitor[fallback.info.rect.topLeftCorner] = fallback

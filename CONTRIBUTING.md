@@ -24,7 +24,7 @@ Rules:
 * Videos of problematic windows
 * What did you try to resolve the issue?
 * Your config
-* AeroSpace version
+* AeroSpacer version
 * macOS version
 
 **Consider including in feature request**
@@ -47,10 +47,10 @@ Maintainers can apply your patch with arbitrary modifications.
 
 ## Spread the word
 
-Do you like the project? Does AeroSpace finally fix your problems with windows management on macOS? Good to hear it!
+Do you like the project? Does AeroSpacer finally fix your problems with windows management on macOS? Good to hear it!
 
 * Spread the word in social networks! (Don't forget to share the link :) )
-* Talk about AeroSpace to your colleagues and friends
+* Talk about AeroSpacer to your colleagues and friends
 * Write a blogpost about your workflows
 * Record a YouTube video
 

@@ -1,4 +1,4 @@
-= AeroSpace Guide
+= AeroSpacer Guide
 include::util/site-attributes.adoc[]
 :url-search-for-config: https://github.com/search?q=path%3A*aerospace.toml&type=code
 
@@ -10,59 +10,26 @@ You can skip parts that are obvious.
 [#installation]
 == Installation
 
-[#homebrew-installation]
-=== Homebrew installation (Preferred)
+[#build-from-sources]
+=== Build from sources
 
-https://brew.sh/[Homebrew] is a package manager for macOS
+AeroSpacer has no prebuilt releases or Homebrew tap of its own. `brew install --cask nikitabobko/tap/aerospace` installs the original AeroSpace, not AeroSpacer.
 
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace
-----
+. Install the dependencies and create the codesign certificate, see https://github.com/kodin00/AeroSpacer/blob/main/dev-docs/development.md[Development Notes]
+. Run `./install-from-sources.sh` in the root of the repository. It builds `AeroSpacer.app` and the `aerospace` CLI, and installs them as a local Homebrew cask
+
+The script uninstalls the `aerospace` cask of the original AeroSpace, if it's installed. Both apps use the same config, socket and bundle id, so don't run them side by side.
 
 *(Optional)* You might need to configure your shell to enable completion provided by homebrew packages: https://docs.brew.sh/Shell-Completion
-AeroSpace provides bash, fish and zsh completions.
-
-You can also install specific previous https://github.com/nikitabobko/homebrew-tap/tree/main/Casks[pinned homebrew Casks versions]:
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace@0.12.0
-----
-
-[#manual-installation]
-=== Manual installation
-
-. Download the latest available zip from https://github.com/nikitabobko/AeroSpace/releases[releases page]
-. Unpack zip
-. Put unpacked `AeroSpace-v$VERSION/AeroSpace.app` to `/Applications`
-. Put unpacked `AeroSpace-v$VERSION/bin/aerospace` anywhere to `$PATH`
-(The step is optional. It is only needed if you want to be able to interact with AeroSpace from CLI)
-
-If you see this message
-
-----
-"AeroSpace.app" can't be opened because Apple cannot check it for malicious software.
-----
-
-**Option 1** to resolve the problem
-
-```
-xattr -d com.apple.quarantine /Applications/AeroSpace.app
-```
-
-**Option 2** to resolve the problem
-
-. navigate in Finder to `/Applications/AeroSpace.app`
-. Right mouse click
-. Open (yes, it's that stupid)
+AeroSpacer provides bash, fish and zsh completions.
 
 [#configuring-aerospace]
-== Configuring AeroSpace
+== Configuring AeroSpacer
 
 [#config-location]
 === Custom config location
 
-AeroSpace tries to find the custom config in two locations:
+AeroSpacer tries to find the custom config in two locations:
 
 . `~/.aerospace.toml`
 . `+${XDG_CONFIG_HOME}/aerospace/aerospace.toml+`
@@ -78,7 +45,7 @@ Please see the following config samples:
 * xref:./goodies.adoc#i3-like-config[i3 like config]
 * {url-search-for-config}[Search for configs by other users on GitHub] for inspiration
 
-AeroSpace uses TOML 1.1.0 format for the config.
+AeroSpacer uses TOML 1.1.0 format for the config.
 See https://toml.io/en/v1.1.0[TOML spec for more info]
 
 [#default-config]
@@ -87,7 +54,7 @@ See https://toml.io/en/v1.1.0[TOML spec for more info]
 The default config is part of the documentation, it contains all trivial configuration keys with comments.
 Please read the default config!
 Non-trivial configuration options are mentioned further in this guide.
-If no custom config is found, AeroSpace will load the default config.
+If no custom config is found, AeroSpacer will load the default config.
 
 If the key is omitted in the custom config, it falls back to the value in the default config, unless it's stated otherwise for the specific keys. Namely:
 
@@ -102,7 +69,7 @@ You can bootstrap your custom config by copying the default config from the app 
 
 [source,shell]
 ----
-cp /Applications/AeroSpace.app/Contents/Resources/default-config.toml ~/.aerospace.toml
+cp /Applications/AeroSpacer.app/Contents/Resources/default-config.toml ~/.aerospace.toml
 ----
 
 link:config-examples/default-config.toml[Download default-config.toml]
@@ -117,7 +84,7 @@ include::config-examples/default-config.toml[]
 
 You can create multiple sets of bindings by creating different binding modes.
 When you switch to a different binding mode, all the bindings from the current mode are deactivated, and only the bindings specified in the new mode become active.
-The initial binding mode that AeroSpace starts out with is "main".
+The initial binding mode that AeroSpacer starts out with is "main".
 
 This feature is absolutely identical to the one
 https://i3wm.org/docs/userguide.html#binding_modes[in i3]
@@ -155,13 +122,13 @@ Repeat a modifier to bind a command to a double tap of that modifier: `alt-alt`,
 [#keybindings-disabled-for-frontmost-apps]
 === Disable keybindings for certain apps
 
-AeroSpace bindings are global hotkeys: macOS delivers them to AeroSpace instead of the frontmost application.
+AeroSpacer bindings are global hotkeys: macOS delivers them to AeroSpacer instead of the frontmost application.
 That becomes a problem for apps that forward the keyboard to another machine
 (e.g. macOS Screen Sharing, VNC clients or virtual machines):
 the bindings are intercepted on the local machine and never reach the remote one.
 
-You can make AeroSpace disable all its bindings while one of the listed apps is frontmost
-(the keys are then delivered to the app as if AeroSpace wasn't running):
+You can make AeroSpacer disable all its bindings while one of the listed apps is frontmost
+(the keys are then delivered to the app as if AeroSpacer wasn't running):
 
 [source,toml]
 ----
@@ -174,18 +141,18 @@ You can find the bundle id of an app with `osascript -e 'id of app "Screen Shari
 
 [NOTE]
 ====
-AeroSpace bindings are still disabled for the listed apps even when a non-'main'
+AeroSpacer bindings are still disabled for the listed apps even when a non-'main'
 xref:./commands.adoc#mode[binding mode] is active.
 ====
 
 [#commands]
 === Commands
 
-Commands are the thing you use to manipulate AeroSpace and query its state.
+Commands are the thing you use to manipulate AeroSpacer and query its state.
 
 There are two ways on how you can use commands:
 
-. Bind keys to run AeroSpace commands. Example:
+. Bind keys to run AeroSpacer commands. Example:
 +
 [source,toml]
 ----
@@ -207,7 +174,7 @@ For the list of available commands see: xref:commands.adoc[]
 [#shell]
 === Shell
 
-AeroSpace reimplements a small subset of Shell syntax.
+AeroSpacer reimplements a small subset of Shell syntax.
 Namely, the well-known operators: `;`, `||`, `&&`, `|`, and parenthesis to specify the precedence (listed in the precedence order).
 
 That is what allows you to combine commands and run them in sequence or pipe one into another:
@@ -226,12 +193,12 @@ This Shell-like string is exactly what you pass to the xref:./commands.adoc#eval
 ====
 *(1)* In traditional Shell, `||` and `&&` have the same precedence and are left associative,
 so `foo || bar && baz` parses as `(foo || bar) && baz`.
-AeroSpace's shell syntax diverges from that dubious design decision.
+AeroSpacer's shell syntax diverges from that dubious design decision.
 
 Instead, it follows the hopefully more intuitive precedence rules, where `&&` operator has bigger binding power,
 so the very same command above parses as `foo || (bar && baz)`.
 
-*(2)* In AeroSpace, the pipe operator `|` semantic matches `set -o pipefail` from traditional shells.
+*(2)* In AeroSpacer, the pipe operator `|` semantic matches `set -o pipefail` from traditional shells.
 ====
 
 [#key-mapping]
@@ -255,7 +222,7 @@ key-mapping.key-notation-to-key-code = {
 
 An alias is either a single key or a combination of modifiers. Mixing them (e.g. `'ctrl-a'`) is not supported.
 
-* For `dvorak` and `colemak` users, AeroSpace offers preconfigured presets.
+* For `dvorak` and `colemak` users, AeroSpacer offers preconfigured presets.
 +
 [source,toml]
 ----
@@ -265,7 +232,7 @@ key-mapping.preset = 'dvorak'  # or 'colemak'
 [#config-version]
 === config-version
 
-`config-version` is a mechanism for introducing breaking changes to AeroSpace.
+`config-version` is a mechanism for introducing breaking changes to AeroSpacer.
 
 Omitting `config-version` is equivalent to `config-version = 1` (the lowest possible version).
 The currently highest possible version is 2.
@@ -285,11 +252,11 @@ By specifying `config-version = 2`, you opt-in to the following behavior:
 [#after-startup-command]
 === after-startup-command
 
-You use `after-startup-command` to run arbitrary commands on AeroSpace startup.
+You use `after-startup-command` to run arbitrary commands on AeroSpacer startup.
 
 Common use cases:
 
-. Run third-party tool on AeroSpace startup (e.g. Sketchybar)
+. Run third-party tool on AeroSpacer startup (e.g. Sketchybar)
 . Set default layouts for specific workspaces
 +
 [source,toml]
@@ -305,7 +272,7 @@ after-startup-command = [
 
 You can configure environment variables of `exec-*` commands and callbacks (such as xref:commands.adoc#exec-and-forget[exec-and-forget], <<exec-on-workspace-change-callback>>)
 
-* `exec.inherit-env-vars = true` configures whether inherit environment variables of `AeroSpace.app` or not. (The default is `true`)
+* `exec.inherit-env-vars = true` configures whether inherit environment variables of `AeroSpacer.app` or not. (The default is `true`)
 * You can override env variables with the following syntax:
 +
 [source,toml]
@@ -318,7 +285,7 @@ exec.env-vars = {
 Environment variable substitution is supported in form of `+${ENV_VAR}+`
 * You can inspect what is the end result of environment variables using xref:commands.adoc#list-exec-env-vars[`list-exec-env-vars` command]
 * GUI apps on macOS don’t have Homebrew’s prefix in their `PATH` by default (https://docs.brew.sh/FAQ#my-mac-apps-dont-find-homebrew-utilities[docs.brew.sh]).
-That's why unless you override `exec` section in your config, AeroSpace falls back to the following `exec` configuration:
+That's why unless you override `exec` section in your config, AeroSpacer falls back to the following `exec` configuration:
 +
 [source,toml]
 ----
@@ -329,7 +296,7 @@ exec.env-vars = {
 ----
 +
 On Intel Macs, Homebrew’s prefix is `/usr/local` (https://docs.brew.sh/Installation[docs.brew.sh]).
-That's why on Intel Macs, AeroSpace additionally prepends `/usr/local/bin:/usr/local/sbin` to the `PATH`:
+That's why on Intel Macs, AeroSpacer additionally prepends `/usr/local/bin:/usr/local/sbin` to the `PATH`:
 +
 [source,toml]
 ----
@@ -340,13 +307,13 @@ That's why on Intel Macs, AeroSpace additionally prepends `/usr/local/bin:/usr/l
 [#tree]
 == Tree
 
-AeroSpace stores all windows and containers in a tree.
-AeroSpace tree tiling model is https://i3wm.org/docs/userguide.html#tree[inspired by i3].
+AeroSpacer stores all windows and containers in a tree.
+AeroSpacer tree tiling model is https://i3wm.org/docs/userguide.html#tree[inspired by i3].
 
 *Definition.* Each non-leaf node is called a "Container"
 
 WARNING: i3 has a different terminology.
-"container" in i3 is the same as "node" in AeroSpace.
+"container" in i3 is the same as "node" in AeroSpacer.
 
 * Each workspace contains its own single root node
 * Each container can contain arbitrary number of children nodes
@@ -412,7 +379,7 @@ Changing the setting does not rearrange existing windows.
 [#layouts]
 === Layouts
 
-In total, AeroSpace provides 4 possible layouts:
+In total, AeroSpacer provides 4 possible layouts:
 
 - `h_tiles` horizontal tiles (in i3, it’s called "horizontal split")
 - `v_tiles` vertical tiles (in i3, it’s called "vertical split")
@@ -467,7 +434,7 @@ Use `apply-aspect-to-accordion` to restrict it to accordions of the specific ori
 [#normalization]
 === Normalization
 
-By default, AeroSpace performs two types of tree normalizations:
+By default, AeroSpacer performs two types of tree normalizations:
 
 . Containers that have only one child are "flattened".
 The root container is an exception, it is allowed to have a single window child.
@@ -531,7 +498,7 @@ Unless you're hardcore i3 user who knows what they are doing, it's recommended t
 === Declarative workspace layout
 
 A workspace can be reshaped into an explicitly declared structure. The declaration is a *skeleton*: a hierarchical
-description of containers with placeholders instead of windows. AeroSpace assigns windows to placeholders and applies
+description of containers with placeholders instead of windows. AeroSpacer assigns windows to placeholders and applies
 the result on every layout pass, so the workspace keeps the declared shape no matter how windows are opened or closed.
 
 [source,toml]
@@ -561,7 +528,7 @@ Accordion workspaces are left untouched.
 Manual changes of the container structure are undone on such workspaces: xref:commands.adoc#join-with[join-with],
 xref:commands.adoc#split[split], and changing the orientation or the layout of nested containers have no lasting effect.
 <<auto-tiling,Automatic tiling>> is ignored too. You can still reorder windows (`move`, `swap`,
-xref:commands.adoc#promote[promote]) and resize them. The sizes are reset to the declared ones when AeroSpace has to
+xref:commands.adoc#promote[promote]) and resize them. The sizes are reset to the declared ones when AeroSpacer has to
 rebuild the structure, for example when the monitor changes.
 
 Examples:
@@ -627,24 +594,24 @@ Native macOS Spaces have a lot of problems
 * You can’t create/delete/reorder Space and move windows between Spaces with hotkeys (you can only switch between Spaces with hotkeys)
 * Apple doesn't provide public API to communicate with Spaces (create/delete/reorder/switch Space and move windows between Spaces)
 
-Since Spaces are so hard to deal with, AeroSpace reimplements Spaces and calls them "Workspaces".
+Since Spaces are so hard to deal with, AeroSpacer reimplements Spaces and calls them "Workspaces".
 The idea is that if the workspace isn’t active then all of its windows are placed outside the visible area of the screen, in the bottom right or left corner.
 Once you switch back to the workspace, (e.g. by the means of xref:commands.adoc#workspace[workspace] command, or `cmd + tab`) windows are placed back to the visible area of the screen.
 
-When you quit the AeroSpace or when the AeroSpace detects that it's about to crash, AeroSpace will place all windows back to the visible area of the screen.
+When you quit the AeroSpacer or when the AeroSpacer detects that it's about to crash, AeroSpacer will place all windows back to the visible area of the screen.
 
-AeroSpace shows the name of currently active workspace in its tray icon (top right corner), to give users a visual feedback on what workspace is currently active.
+AeroSpacer shows the name of currently active workspace in its tray icon (top right corner), to give users a visual feedback on what workspace is currently active.
 The icon can be hidden with `show-menu-bar-icon = false` (e.g. if you display workspaces in another bar such as SketchyBar).
-If you remove the icon from the menu bar by hand, AeroSpace keeps running, and the icon shows up again on the next config reload.
-While the icon is hidden, use xref:commands.adoc#reload-config[reload-config] to see config warnings, and xref:commands.adoc#quit-server[quit-server] to quit AeroSpace.
+If you remove the icon from the menu bar by hand, AeroSpacer keeps running, and the icon shows up again on the next config reload.
+While the icon is hidden, use xref:commands.adoc#reload-config[reload-config] to see config warnings, and xref:commands.adoc#quit-server[quit-server] to quit AeroSpacer.
 
-The intended workflow of using AeroSpace workspaces is to only have one macOS Space (or as many monitors you have, if `Displays have separate Spaces` is enabled) and don’t interact with macOS Spaces anymore.
+The intended workflow of using AeroSpacer workspaces is to only have one macOS Space (or as many monitors you have, if `Displays have separate Spaces` is enabled) and don’t interact with macOS Spaces anymore.
 
 [NOTE]
 ====
 For better or worse, macOS doesn’t allow to place windows outside the visible area entirely.
 You will still be able to see a 1 pixel vertical line of "hidden" windows in the bottom right or left corner of your screen.
-That means, that if AeroSpace crashes badly you will still be able to manually "unhide" the windows by dragging these few pixels to the center of the screen.
+That means, that if AeroSpacer crashes badly you will still be able to manually "unhide" the windows by dragging these few pixels to the center of the screen.
 
 If you want to minimize the visibility of hidden windows, it's recommended to place Dock in the bottom (and additionally turn automatic hiding on)
 ====
@@ -678,15 +645,15 @@ It's destroyed once it contains no windows and it's neither visible nor focused.
 
 When a monitor needs a new workspace to show
 (e.g. you connect a new monitor, or you move the visible workspace of the monitor to another monitor),
-AeroSpace shows one of the invisible workspaces that are assigned to the monitor.
-If there is no such workspace, AeroSpace creates a new empty workspace named after the smallest number that isn't taken by other workspaces (`1`, `2`, `3`, ...).
+AeroSpacer shows one of the invisible workspaces that are assigned to the monitor.
+If there is no such workspace, AeroSpacer creates a new empty workspace named after the smallest number that isn't taken by other workspaces (`1`, `2`, `3`, ...).
 The created workspace is always phantom.
 
 If you keep a list of `persistent-workspaces`, the most common way to run into a phantom workspace is to connect a new monitor.
-If you have no workspace assigned to the newly connected monitor, AeroSpace creates a phantom workspace for the monitor.
+If you have no workspace assigned to the newly connected monitor, AeroSpacer creates a phantom workspace for the monitor.
 Such a workspace is easy to recognize: it has a numeric name that you have never configured, e.g. `10`.
 
-AeroSpace doesn't move one of your existing workspaces to the new monitor on purpose.
+AeroSpacer doesn't move one of your existing workspaces to the new monitor on purpose.
 Which particular workspace should be moved? There is no good answer to this question.
 The workspace to monitor assignment is supposed to be explicit and predictable:
 if you didn't move the workspace to another monitor yourself then it shouldn't move.
@@ -698,7 +665,7 @@ The phantom workspace then disappears by itself.
 
 In `config-version = 2`, the workspace that you assign must also be listed in `persistent-workspaces`.
 Otherwise, it's destroyed while it's empty, so it doesn't exist by the time you connect the monitor,
-and AeroSpace creates a phantom workspace for the monitor anyway.
+and AeroSpacer creates a phantom workspace for the monitor anyway.
 (In `config-version = 1`, `workspace-to-monitor-force-assignment` makes the workspace persistent automatically)
 
 [#make-all-workspaces-phantom]
@@ -713,7 +680,7 @@ persistent-workspaces = []
 ----
 
 Now workspaces are created when you switch to them, and they are destroyed as soon as you leave them empty.
-The menu of the AeroSpace tray icon, xref:commands.adoc#list-workspaces[list-workspaces] and
+The menu of the AeroSpacer tray icon, xref:commands.adoc#list-workspaces[list-workspaces] and
 xref:commands.adoc#workspace[`workspace (next|prev)`] only see the workspaces that are visible or contain windows.
 
 Keep in mind that a destroyed workspace doesn't preserve its monitor assignment and the layout of its <<tree,root container>>.
@@ -723,7 +690,7 @@ xref:./goodies.adoc#i3-like-config[i3 like config] is a complete config sample t
 [#reveal-workspace-on-passive-focus]
 === Stop apps from switching workspaces
 
-When macOS focuses a window of an invisible workspace, AeroSpace switches to that workspace.
+When macOS focuses a window of an invisible workspace, AeroSpacer switches to that workspace.
 Apps can also activate themselves in the background, and then the workspace changes while you are working somewhere else.
 You can turn it off:
 
@@ -732,17 +699,17 @@ You can turn it off:
 reveal-workspace-on-passive-focus = false
 ----
 
-AeroSpace then stays on the current workspace and returns the keyboard focus to the window that you were using.
+AeroSpacer then stays on the current workspace and returns the keyboard focus to the window that you were using.
 
 * macOS doesn't tell why an app was activated.
 Because of that, `cmd-tab` and launchers like Spotlight and Raycast don't switch to invisible workspaces either, and Dock might not.
-Use AeroSpace commands or the menu bar item instead
+Use AeroSpacer commands or the menu bar item instead
 * Windows on visible workspaces, including the workspaces of other monitors, are focused as usual
-* If the focused workspace is empty, or if you hide or minimize its last window, AeroSpace still follows macOS, because there is no window to return the focus to
+* If the focused workspace is empty, or if you hide or minimize its last window, AeroSpacer still follows macOS, because there is no window to return the focus to
 
 === Proper monitor arrangement
 
-Since AeroSpace needs a free space to hide windows in,
+Since AeroSpacer needs a free space to hide windows in,
 please make sure to arrange monitors in a way where *every monitor has free space in the bottom right or left corner.* (`System Settings -> Displays -> Arrange...`)
 
 If you fail to arrange your monitors properly, you will see parts of hidden windows on other monitors.
@@ -762,7 +729,7 @@ image::./assets/monitor-arrangement-2-good.svg[,,align="center"]
 [#a-note-on-mission-control]
 === A note on mission control
 
-For some reason, mission control doesn't like that AeroSpace puts a lot of windows in the bottom right corner of the screen.
+For some reason, mission control doesn't like that AeroSpacer puts a lot of windows in the bottom right corner of the screen.
 Mission control shows windows too small even when there is enough space to show them bigger.
 
 There is a workaround. You can enable `Group windows by application` setting:
@@ -784,7 +751,7 @@ People report all sorts of weird issues related to focus and performance when th
 * macOS randomly switches focus back: https://github.com/nikitabobko/AeroSpace/issues/289[#289]
 
 When `Displays have separate Spaces` is enabled,
-moving windows between monitors causes windows to move between different Spaces which is not correctly handled by the public APIs AeroSpace uses,
+moving windows between monitors causes windows to move between different Spaces which is not correctly handled by the public APIs AeroSpacer uses,
 apparently, these APIs are not aware about Spaces existence.
 Spaces are just cursed in macOS. The less Spaces you have, the better macOS behaves.
 
@@ -797,7 +764,7 @@ Spaces are just cursed in macOS. The less Spaces you have, the better macOS beha
 
 |Overall stability and performance
 |❌ Weird focus and performance issues may happen (see the list above)
-|👍 Public Apple API are more stable (which in turn affects AeroSpace stability)
+|👍 Public Apple API are more stable (which in turn affects AeroSpacer stability)
 
 |When the first monitor is in fullscreen
 |👍 Second monitor operates independently
@@ -840,10 +807,10 @@ on-window-detected = [
 Every object has `if` and `run` (both are mandatory) keys inside.
 When a new window is detected:
 
-. AeroSpace processes the list of the callback objects in the defined order.
-. For every callback object, AeroSpace runs the command in the `if`.
-. If the `if` command exits with zero exit code (successful), then AeroSpace runs the command in the `run` and doesn't process any further callback objects.
-. If the `if` command exits with non-zero exit code (fail), then AeroSpace attempts processing the next object in the list.
+. AeroSpacer processes the list of the callback objects in the defined order.
+. For every callback object, AeroSpacer runs the command in the `if`.
+. If the `if` command exits with zero exit code (successful), then AeroSpacer runs the command in the `run` and doesn't process any further callback objects.
+. If the `if` command exits with non-zero exit code (fail), then AeroSpacer attempts processing the next object in the list.
 
 xref:./commands.adoc#test[test], xref:./commands.adoc#test-not[test-not], xref:./commands.adoc#true[true] and xref:./commands.adoc#false[false] commands are designed to be used inside the `if`.
 
@@ -950,7 +917,7 @@ xref:./goodies.adoc#show-aerospace-workspaces-in-sketchybar[]
 [#environment-variables]
 == Environment variables
 
-When AeroSpace runs a callback's command (such as the `test`/`run` clause of an <<on-window-detected-callback>>, or the command in an <<on-focus-changed-callbacks>>),
+When AeroSpacer runs a callback's command (such as the `test`/`run` clause of an <<on-window-detected-callback>>, or the command in an <<on-focus-changed-callbacks>>),
 it adds one of the following environment variables to the command's environment to identify the target the callback fired against:
 
 * `AEROSPACE_WINDOW_ID` - the numeric ID of a specific window
@@ -1012,8 +979,8 @@ The showed workspaces are called "visible" workspaces
 
 When you switch to a workspace:
 
-. AeroSpace takes the assigned monitor of the workspace and makes the workspace visible on the monitor
-. AeroSpace focuses the workspace
+. AeroSpacer takes the assigned monitor of the workspace and makes the workspace visible on the monitor
+. AeroSpacer focuses the workspace
 
 You can move workspace to a different monitor with xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command.
 
@@ -1025,11 +992,11 @@ Thus, using one workspace per secondary monitor and "the rest" on the main monit
 
 [NOTE]
 ====
-The only difference between AeroSpace and i3 is switching to empty workspaces.
-When you switch to an empty workspace, AeroSpace puts the workspace on an assigned monitor; i3 puts the workspace on currently active monitor.
+The only difference between AeroSpacer and i3 is switching to empty workspaces.
+When you switch to an empty workspace, AeroSpacer puts the workspace on an assigned monitor; i3 puts the workspace on currently active monitor.
 
-* I find that AeroSpace model works better with <<observation,_the observation_>> listed above.
-* AeroSpace model is more consistent (it works the same for empty workspaces and non-empty workspaces)
+* I find that AeroSpacer model works better with <<observation,_the observation_>> listed above.
+* AeroSpacer model is more consistent (it works the same for empty workspaces and non-empty workspaces)
 ====
 
 [#assign-workspaces-to-monitors]
@@ -1074,15 +1041,15 @@ xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command 
 Even some Apple dialogs don't implement the API properly.
 (E.g. Finder "Copy" progress window doesn't let others know that it's a dialog)
 
-AeroSpace uses the API to gently ask windows whether they are dialogs, but AeroSpace also applies some heuristics.
+AeroSpacer uses the API to gently ask windows whether they are dialogs, but AeroSpacer also applies some heuristics.
 
 For example, windows without a fullscreen button (NB! fullscreen button and maximize button are different buttons) are generally considered dialogs, excluding terminal apps (WezTerm, Alacritty, iTerm2, etc.).
 
 Windows that are recognized as dialogs are floated by default.
 
 If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.
-It's fine to hardcode special handling for popular applications, AeroSpace already does it.
-Please see `isDialogHeuristic` function in AeroSpace sources.
+It's fine to hardcode special handling for popular applications, AeroSpacer already does it.
+Please see `isDialogHeuristic` function in AeroSpacer sources.
 
 You can also use `on-window-detected` to force tile or force float all windows of a particular application:
 
@@ -1109,23 +1076,23 @@ on-window-detected = [
 
 == Common pitfall: keyboard keys handling
 
-If you can't make AeroSpace handle some keys in your config, please make sure that you don't have keys conflict with other software that might listen to global keys (e.g. skhd, Karabiner-Elements, Raycast)
+If you can't make AeroSpacer handle some keys in your config, please make sure that you don't have keys conflict with other software that might listen to global keys (e.g. skhd, Karabiner-Elements, Raycast)
 
 [#socket-protocol]
 == Socket protocol
 
-This section documents the client-server socket protocol that the `aerospace` CLI uses to talk to the running `AeroSpace.app` server.
-It is intended for people who want to integrate with AeroSpace from a custom client (e.g. a status bar, an editor plugin, a script in a language without an `aerospace` wrapper).
+This section documents the client-server socket protocol that the `aerospace` CLI uses to talk to the running `AeroSpacer.app` server.
+It is intended for people who want to integrate with AeroSpacer from a custom client (e.g. a status bar, an editor plugin, a script in a language without an `aerospace` wrapper).
 
 [#socket-location]
 === Socket location
 
-AeroSpace listens on a Unix-domain stream socket:
+AeroSpacer listens on a Unix-domain stream socket:
 
 [source]
 ----
-/tmp/bobko.aerospace-${USER}.sock        # AeroSpace.app (release builds)
-/tmp/bobko.aerospace.debug-${USER}.sock  # AeroSpace-Debug.app (debug builds only)
+/tmp/bobko.aerospace-${USER}.sock        # AeroSpacer.app (release builds)
+/tmp/bobko.aerospace.debug-${USER}.sock  # AeroSpacer-Debug.app (debug builds only)
 ----
 
 `${USER}` is the result of `NSUserName()` in Swift (typically equivalent to `$USER` / `id -un` / `whoami` in shell).
@@ -1134,7 +1101,7 @@ AeroSpace listens on a Unix-domain stream socket:
 === Wire format
 
 All numbers on the wire are 4-byte unsigned integers in host byte order.
-AeroSpace only runs on Apple Silicon and Intel macOS, both little-endian, so in practice the framing is always 4 bytes, little-endian.
+AeroSpacer only runs on Apple Silicon and Intel macOS, both little-endian, so in practice the framing is always 4 bytes, little-endian.
 
 Immediately after connecting, both sides perform a *one-shot handshake*:
 
@@ -1202,7 +1169,7 @@ Some commands (e.g. xref:./commands.adoc#workspace[`workspace --stdin`]) consume
 | `windowId`
 | unsigned 32-bit integer or `null`
 | The value of the `AEROSPACE_WINDOW_ID` environment variable as the client saw it, or `null` if there is no such variable in scope.
-AeroSpace sets this variable when invoking callbacks so that the called commands know the window they was triggered from (see <<environment-variables>>).
+AeroSpacer sets this variable when invoking callbacks so that the called commands know the window they was triggered from (see <<environment-variables>>).
 
 | `workspace`
 | string or `null`

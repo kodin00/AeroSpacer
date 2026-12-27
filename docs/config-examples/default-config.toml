@@ -6,11 +6,11 @@
 # Fallback value (if you omit the key): config-version = 1
 config-version = 2
 
-# You can use it to add commands that run after AeroSpace startup.
+# You can use it to add commands that run after AeroSpacer startup.
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
 after-startup-command = []
 
-# Start AeroSpace at login
+# Start AeroSpacer at login
 start-at-login = false
 
 # Automatically reload the config when the config file is saved
@@ -92,8 +92,8 @@ focus-follows-mouse.enabled = false
 # See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
 key-mapping.preset = 'qwerty'
 
-# Disable all AeroSpace bindings when one of the listed apps is frontmost
-# (the keys are then delivered to the app as if AeroSpace wasn't running).
+# Disable all AeroSpacer bindings when one of the listed apps is frontmost
+# (the keys are then delivered to the app as if AeroSpacer wasn't running).
 # Useful for apps that forward the keyboard to another machine
 # (e.g. macOS Screen Sharing, VNC clients, virtual machines)
 # 'app-id' semantics is the same as for 'on-window-detected' callbacks
