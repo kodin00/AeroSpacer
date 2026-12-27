@@ -1,4 +1,5 @@
 @testable import AppBundle
+import AppKit
 import Common
 import Testing
 
@@ -720,9 +721,9 @@ struct ConfigTest {
             """,
         )
         assertEquals(result.errors, [])
-        assertEquals(result.config.keyMapping, KeyMapping(preset: .qwerty, rawKeyNotationToKeyCode: [
-            "q": .q,
-            "unicorn": .u,
+        assertEquals(result.config.keyMapping, KeyMapping(preset: .qwerty, rawKeyNotationToKeyOrModifier: [
+            "q": .key(.q),
+            "unicorn": .key(.u),
         ]))
         let binding = HotkeyBinding(.option, .u, .cmd(WorkspaceCommand(args: WorkspaceCmdArgs(target: .direct(.parse("unicorn").getOrDie())))))
         assertEquals(result.config.modes[mainModeId]?.bindings, [binding.descriptionWithKeyCode: binding])
@@ -745,16 +746,93 @@ struct ConfigTest {
             """,
         )
         assertEquals(dvorakResult.errors, [])
-        assertEquals(dvorakResult.config.keyMapping, KeyMapping(preset: .dvorak, rawKeyNotationToKeyCode: [:]))
-        assertEquals(dvorakResult.config.keyMapping.resolve()["quote"], .q)
+        assertEquals(dvorakResult.config.keyMapping, KeyMapping(preset: .dvorak, rawKeyNotationToKeyOrModifier: [:]))
+        assertEquals(dvorakResult.config.keyMapping.resolve()["quote"], .key(.q))
         let colemakResult = parseConfig(
             """
             key-mapping.preset = 'colemak'
             """,
         )
         assertEquals(colemakResult.errors, [])
-        assertEquals(colemakResult.config.keyMapping, KeyMapping(preset: .colemak, rawKeyNotationToKeyCode: [:]))
-        assertEquals(colemakResult.config.keyMapping.resolve()["f"], .e)
+        assertEquals(colemakResult.config.keyMapping, KeyMapping(preset: .colemak, rawKeyNotationToKeyOrModifier: [:]))
+        assertEquals(colemakResult.config.keyMapping.resolve()["f"], .key(.e))
+    }
+
+    @Test func testParseKeyModifierAlias() {
+        let result = parseConfig(
+            """
+            [key-mapping.key-notation-to-key-code]
+                hyper = 'ctrl-alt-shift-cmd'
+
+            [mode.main.binding]
+                hyper-h = 'focus left'
+            """,
+        )
+        assertEquals(result.errors, [])
+
+        // Verify that the modifier aliases are correctly resolved
+        let hyperFlags: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
+        assertEquals(result.config.keyMapping.resolve()["hyper"], .modifiers(hyperFlags))
+
+        // Verify that the hyper bindings are correctly parsed with expanded modifiers
+        let hyperHBinding = HotkeyBinding(hyperFlags, .h, .cmd(FocusCommand.new(direction: .left)))
+        assertEquals(result.config.modes[mainModeId]?.bindings[hyperHBinding.descriptionWithKeyCode], hyperHBinding)
+    }
+
+    @Test func testKeyValidationValidCombinations() {
+        let result = parseConfig(
+            """
+            [key-mapping.key-notation-to-key-code]
+                mykey = 'a'
+                mymod = 'ctrl-alt'
+
+            [mode.main.binding]
+                shift-mykey = 'focus left'
+                mymod-c = 'focus right'
+            """,
+        )
+        assertEquals(result.errors, [])
+        assertEquals(result.config.keyMapping.resolve()["mykey"], .key(.a))
+        assertEquals(result.config.keyMapping.resolve()["mymod"], .modifiers([.control, .option]))
+    }
+
+    @Test func testModifierAliasIsNotAKey() {
+        let result = parseConfig(
+            """
+            key-mapping.preset = 'dvorak'
+            [key-mapping.key-notation-to-key-code]
+                mymod = 'ctrl-alt'
+                h = 'ctrl-cmd'
+
+            [mode.main.binding]
+                h-j = 'focus down'
+                shift-mymod = 'focus left'
+                alt-h = 'focus right'
+            """,
+        )
+        // 'alt-h' must not silently fall back to the qwerty 'h'
+        assertEquals(result.strErrors, [
+            "[ERROR] mode.main.binding.alt-h: Can't parse the key in 'alt-h' binding",
+            "[ERROR] mode.main.binding.shift-mymod: Can't parse the key in 'shift-mymod' binding",
+        ])
+        let binding = HotkeyBinding([.control, .command], .c, .cmd(FocusCommand.new(direction: .down)))
+        assertEquals(result.config.modes[mainModeId]?.bindings, [binding.descriptionWithKeyCode: binding])
+    }
+
+    @Test func testKeyValidationInvalidCombinations() {
+        let result = parseConfig(
+            """
+            [key-mapping.key-notation-to-key-code]
+                badkey = 'ctrl-a'
+                multikey = 'a-b'
+                unknown = 'badkey'
+            """,
+        )
+        assertEquals(result.strErrors.sorted(), [
+            "[ERROR] key-mapping.key-notation-to-key-code.badkey: 'ctrl-a' contains both keys and modifiers, which is not supported. Use either a single key (e.g. 'a') or a modifier combination (e.g. 'ctrl-alt-shift-cmd')",
+            "[ERROR] key-mapping.key-notation-to-key-code.multikey: 'a-b' contains multiple keys, only one key is allowed",
+            "[ERROR] key-mapping.key-notation-to-key-code.unknown: 'badkey' is invalid key code",
+        ])
     }
 }
 
