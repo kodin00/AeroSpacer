@@ -31,6 +31,8 @@ enable-normalization-opposite-orientation-for-nested-containers = true
 # See: https://nikitabobko.github.io/AeroSpace/guide#layouts
 # The 'accordion-padding' specifies the size of accordion padding
 # You can set 0 to disable the padding feature
+# A percentage string, e.g. '15%', is relative to the width of the accordion container
+# for horizontal layouts or to its height for vertical layouts (0% to 40%)
 accordion-padding = 30
 
 # Limit the width of a single window (or a single accordion) on wide monitors. Disabled by default

@@ -6,6 +6,23 @@ import Testing
 @MainActor
 @Suite(.serializedGlobally)
 struct ConfigTest {
+    @Test func testAccordionPadding() {
+        let points = parseConfig("accordion-padding = 30")
+        assertEquals(points.errors, [])
+        assertEquals(points.config.accordionPadding, .points(30))
+        assertEquals(points.config.accordionPadding.resolve(containerDimension: 40), 30)
+
+        let percent = parseConfig("accordion-padding = '15%'")
+        assertEquals(percent.errors, [])
+        assertEquals(percent.config.accordionPadding, .percent(15))
+        assertEquals(percent.config.accordionPadding.resolve(containerDimension: 1000), 150)
+        assertEquals(percent.config.accordionPadding.resolve(containerDimension: 200), 30)
+
+        for value in ["'-1%'", "'41%'", "'nan%'", "'15'", "true"] {
+            assertFalse(parseConfig("accordion-padding = \(value)").errors.isEmpty)
+        }
+    }
+
     @Test func testParseI3Config() {
         let toml = try! String(contentsOf: projectRoot.appending(component: "docs/config-examples/i3-like-config-example.toml"), encoding: .utf8)
         let result = parseConfig(toml)

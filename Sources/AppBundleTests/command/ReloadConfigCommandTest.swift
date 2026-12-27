@@ -37,11 +37,11 @@ struct ReloadConfigCommandTest {
         let command = "reload-config --no-gui --dry-run --config-path '\(file.path)'"
 
         try "accordion-padding = 123".write(to: file, atomically: true, encoding: .utf8)
-        assertTrue(config.accordionPadding != 123)
+        assertTrue(config.accordionPadding != .points(123))
         let valid = await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(valid.exitCode.rawValue, 0)
         assertEquals(valid.stdout, [])
-        assertTrue(config.accordionPadding != 123)
+        assertTrue(config.accordionPadding != .points(123))
         assertEquals(configUrl, prevConfigUrl)
 
         try "unknown-key = 123".write(to: file, atomically: true, encoding: .utf8)

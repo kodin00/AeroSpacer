@@ -47,7 +47,7 @@ struct Config: Withable {
     var autoReloadConfig: Bool = false
     var automaticallyUnhideMacosHiddenApps: Bool = false
     var showMenuBarIcon: Bool = true
-    var accordionPadding: Int = 30
+    var accordionPadding: AccordionPadding = .points(30)
     var enableNormalizationOppositeOrientationForNestedContainers: Bool = true
     var persistentWorkspaces: OrderedSet<String> = []
     var execOnWorkspaceChange: [String] = [] // todo deprecate
@@ -69,6 +69,22 @@ struct Config: Withable {
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
     var onModeChanged: Shell<any Command> = .empty
+}
+
+enum AccordionPadding: Equatable, Sendable {
+    case points(Int)
+    /// Percent of the accordion container's dimension
+    case percent(Double)
+
+    /// Windows in the middle of the accordion lose two paddings (see layoutAccordion). 50% would leave nothing of them
+    static let percentRange = 0.0 ... 40.0
+
+    func resolve(containerDimension: CGFloat) -> CGFloat {
+        switch self {
+            case .points(let points): CGFloat(points)
+            case .percent(let percent): containerDimension * percent / 100
+        }
+    }
 }
 
 struct FocusFollowsMouse: Withable {

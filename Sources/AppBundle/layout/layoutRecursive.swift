@@ -192,8 +192,8 @@ extension TilingContainer {
         let inhabitedChildren = inhabitedChildrenToLayout
 
         let mruIndex: Int = mostRecentInhabitedChild.flatMap { inhabitedChildren.firstIndex(of: $0) } ?? 0
+        let padding = config.accordionPadding.resolve(containerDimension: orientation == .h ? width : height)
         for (index, child) in inhabitedChildren.enumerated() {
-            let padding = CGFloat(config.accordionPadding)
             let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
                 case 0 where inhabitedChildren.count == 1: (0, 0)
                 case 0:                                    (0, padding)
