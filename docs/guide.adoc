@@ -609,6 +609,26 @@ Keep in mind that a destroyed workspace doesn't preserve its monitor assignment 
 
 xref:./goodies.adoc#i3-like-config[i3 like config] is a complete config sample that makes all workspaces phantom.
 
+[#reveal-workspace-on-passive-focus]
+=== Stop apps from switching workspaces
+
+When macOS focuses a window of an invisible workspace, AeroSpace switches to that workspace.
+Apps can also activate themselves in the background, and then the workspace changes while you are working somewhere else.
+You can turn it off:
+
+[source,toml]
+----
+reveal-workspace-on-passive-focus = false
+----
+
+AeroSpace then stays on the current workspace and returns the keyboard focus to the window that you were using.
+
+* macOS doesn't tell why an app was activated.
+Because of that, `cmd-tab` and launchers like Spotlight and Raycast don't switch to invisible workspaces either, and Dock might not.
+Use AeroSpace commands or the menu bar item instead
+* Windows on visible workspaces, including the workspaces of other monitors, are focused as usual
+* If the focused workspace is empty, or if you hide or minimize its last window, AeroSpace still follows macOS, because there is no window to return the focus to
+
 === Proper monitor arrangement
 
 Since AeroSpace needs a free space to hide windows in,
