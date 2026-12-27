@@ -290,7 +290,7 @@ final class MacApp: AbstractApp {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
             try disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, windowId, topLeft, size, job)
             }
         }
     }
@@ -300,7 +300,7 @@ final class MacApp: AbstractApp {
         let semaphore = DispatchSemaphore(value: 0)
         let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, windowId, topLeft, size, job)
             }
             semaphore.signal()
         }
@@ -697,7 +697,9 @@ private func getAxRect(window: AXUIElement) -> Rect? {
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
 }
 
-private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?, _ job: RunLoopJob) throws {
+private let spanFixCooldown = SpanFixCooldown()
+
+private func setFrame(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?, _ job: RunLoopJob) throws {
     // Set size and then the position. The order is important https://github.com/nikitabobko/AeroSpace/issues/143
     //                                                        https://github.com/nikitabobko/AeroSpace/issues/335
     if let size { window.set(Ax.sizeAttr, size) }
@@ -706,38 +708,28 @@ private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?,
     try job.checkCancellation()
     if let size { window.set(Ax.sizeAttr, size) }
     try job.checkCancellation()
-    // macOS ignores shrinking a window that already spans onto another display.
-    // Slide it back so it no longer spans, resize it, then move it into place.
-    if let size, let topLeft, let actual = window.getIndividual(Ax.sizeAttr).valueOrNil(),
-       actual.width > size.width + 1 || actual.height > size.height + 1,
-       spansMultipleDisplays(topLeft, actual),
-       spanFixCooldown.tryAcquire(window)
-    {
-        let dx = max(0, actual.width - size.width)
-        let dy = max(0, actual.height - size.height)
-        window.set(Ax.topLeftCornerAttr, Point(x: topLeft.x - dx, y: topLeft.y - dy))
-        try job.checkCancellation()
-        window.set(Ax.sizeAttr, size)
-        try job.checkCancellation()
-        window.set(Ax.topLeftCornerAttr, topLeft)
-    }
+    if let topLeft, let size { try unstickSpanningWindow(window, windowId, topLeft, size, job) }
 }
 
-// If the app refuses the size anyway (e.g. its minimum size), don't keep moving the window back and forth
-private let spanFixCooldown = SpanFixCooldown()
-private final class SpanFixCooldown: @unchecked Sendable {
-    private let lock = NSLock()
-    private var lastAttempt: [CFHashCode: Date] = [:]
+/// macOS ignores shrinking a window that already spans onto another display.
+/// Slide it back so it no longer spans, resize it, then move it into place
+private func unstickSpanningWindow(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLeft: Point, _ size: CGSize, _ job: RunLoopJob) throws {
+    if spanFixCooldown.isActive(windowId, now: .now) { return }
+    guard let actual = window.getIndividual(Ax.sizeAttr).valueOrNil(),
+          actual.isNoticeablyBigger(than: size),
+          spansMultipleDisplays(topLeft, actual)
+    else { return }
+    try job.checkCancellation()
 
-    func tryAcquire(_ window: AXUIElement) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        let key = CFHash(window)
-        let now = Date()
-        if let last = lastAttempt[key], now.timeIntervalSince(last) < 5 { return false }
-        lastAttempt = lastAttempt.filter { now.timeIntervalSince($0.value) < 5 }
-        lastAttempt[key] = now
-        return true
+    // Don't check for cancellation until the window is back in place
+    let dx = max(0, actual.width - size.width)
+    let dy = max(0, actual.height - size.height)
+    window.set(Ax.topLeftCornerAttr, Point(x: topLeft.x - dx, y: topLeft.y - dy))
+    window.set(Ax.sizeAttr, size)
+    window.set(Ax.topLeftCornerAttr, topLeft)
+
+    if window.getIndividual(Ax.sizeAttr).valueOrNil()?.isNoticeablyBigger(than: size) == true {
+        spanFixCooldown.start(windowId, now: .now)
     }
 }
 
