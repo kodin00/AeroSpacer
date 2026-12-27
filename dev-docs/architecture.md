@@ -110,6 +110,14 @@ defines which node kinds may be children of which:
 - `Window` is a leaf. `MacWindow` is the real implementation (AX API through `MacApp`), tests use
   `TestWindow`.
 
+Dead and invisible nodes may stay in the tree as tombstones (`tombstones.swift`), e.g. while the screen is locked.
+That's why most of the code must iterate over `inhabitedChildren` instead of `children`.
+
+Snapshots of the tree:
+
+- `frozen/`: in-memory snapshot that restores windows after they have mistakenly been detected as closed (lock screen)
+- `persisted/`: on-disk snapshot that restores the tree after AeroSpace restart
+
 `normalizeContainers` (`normalizeContainers.swift`) keeps the tiling tree in shape, depending on the
 `enable-normalization-*` config options.
 
