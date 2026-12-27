@@ -63,6 +63,9 @@ enum GlobalObserver {
         // Display resolution/arrangement/mirroring changes don't trigger any of the notifications above
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: onNotif)
 
+        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { @MainActor event in
+            onLeftMouseDown(event.locationInWindow.asMyPoint.withYAxisFlipped)
+        }
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
             guard let token: RunSessionGuard = .isServerEnabled else { return }
             // todo reduce number of refreshSession in the callback
