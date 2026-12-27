@@ -79,6 +79,7 @@ struct LayoutCommand: Command {
                         } catch {
                             return .fail(io.err(bugPrompt()))
                         }
+                        window.isSticky = false
                         return .succ
                 }
             case .floating:

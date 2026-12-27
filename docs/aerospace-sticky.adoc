@@ -1,0 +1,51 @@
+= aerospace-sticky(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-sticky
+// tag::purpose[]
+:manpurpose: Toggle sticky mode for the focused window
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace sticky [-h|--help]     [--window-id <window-id>]
+aerospace sticky [-h|--help] on  [--window-id <window-id>] [--fail-if-noop]
+aerospace sticky [-h|--help] off [--window-id <window-id>] [--fail-if-noop]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+A sticky window stays on the screen when you switch workspaces: it moves along to the workspace that becomes visible on its monitor.
+
+`sticky` makes a tiling window floating. `sticky off` doesn't make it tiling again, and leaves it on the current workspace.
+`layout tiling` makes the window tiling and turns the sticky mode off.
+
+Like other floating windows, a sticky window can be covered by other windows.
+Sticky mode isn't remembered when AeroSpace restarts.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--fail-if-noop:: Exit with non-zero exit code if already sticky or already not sticky
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+on, off::
+`on` means enter sticky mode. `off` means exit sticky mode.
+Toggle between the two if not specified
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]
