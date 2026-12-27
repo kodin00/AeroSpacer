@@ -203,6 +203,8 @@ private func scheduleThrottledRefreshSession(_ event: RefreshSessionEvent) async
     if let next = lastTabButtonRefresh?.advanced(by: .milliseconds(500)), ContinuousClock.now < next {
         try? await Task.sleep(until: next, clock: .continuous)
     }
+    // Titles may change endlessly (e.g. a spinner in a terminal). Don't let them cancel each refresh that takes more than 500 ms
+    _ = await activeRefreshTask?.result
     if !TrayMenuModel.shared.isEnabled { return }
     lastTabButtonRefresh = .now
     scheduleCancellableCompleteRefreshSession(event)
