@@ -473,6 +473,8 @@ When you quit the AeroSpace or when the AeroSpace detects that it's about to cra
 
 AeroSpace shows the name of currently active workspace in its tray icon (top right corner), to give users a visual feedback on what workspace is currently active.
 The icon can be hidden with `show-menu-bar-icon = false` (e.g. if you display workspaces in another bar such as SketchyBar).
+If you remove the icon from the menu bar by hand, AeroSpace keeps running, and the icon shows up again on the next config reload.
+While the icon is hidden, use xref:commands.adoc#reload-config[reload-config] to see config warnings, and xref:commands.adoc#quit-server[quit-server] to quit AeroSpace.
 
 The intended workflow of using AeroSpace workspaces is to only have one macOS Space (or as many monitors you have, if `Displays have separate Spaces` is enabled) and don’t interact with macOS Spaces anymore.
 
