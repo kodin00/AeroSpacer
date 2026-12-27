@@ -37,8 +37,9 @@ struct PromoteCommand: Command {
 
     @MainActor
     private func resolveMaster(in workspace: Workspace) -> Window? {
-        let windows = workspace.rootTilingContainer.tilingWindowsInVisualOrder()
-        if let skeleton = config.workspaceLayout[workspace.name] {
+        let root = workspace.rootTilingContainer
+        let windows = root.allInhabitedLeafWindowsRecursive
+        if root.layout == .tiles, let skeleton = config.workspaceLayout[workspace.name] {
             return skeleton.windowInPlaceholder(1, windows: windows)
         }
         return windows.first

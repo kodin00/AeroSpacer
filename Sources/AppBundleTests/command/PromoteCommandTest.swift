@@ -94,6 +94,23 @@ struct PromoteCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
+    @Test func testPromoteIgnoresSkeletonOnAccordionWorkspace() async {
+        config.workspaceLayout = [name: parse("h_tiles[v_tiles[others], 1]")]
+        let workspace = Workspace.getOrCreate(byName: name).apply {
+            $0.rootTilingContainer.apply {
+                $0.layout = .accordion
+                TestWindow.new(id: 1, parent: $0)
+                TestWindow.new(id: 2, parent: $0)
+                assertEquals(TestWindow.new(id: 3, parent: $0).focusWindow(), true)
+            }
+        }
+
+        await parseCommand("promote").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(workspace.layoutDescription, .workspace([
+            .h_accordion([.window(3), .window(2), .window(1)]),
+        ]))
+    }
+
     @Test func testPromoteTargetsWorkspaceViaFlag() async {
         let workspace = Workspace.getOrCreate(byName: "ws").apply {
             $0.rootTilingContainer.apply {
