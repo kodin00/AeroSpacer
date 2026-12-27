@@ -94,6 +94,11 @@ struct ListTreeTest {
         ])
     }
 
+    @Test func testRunWorkspacesAreSortedNaturally() async {
+        let result = await parseCommand("list-tree --workspace 10 2").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.stdout, ["workspace 2", "  h_tiles", "workspace 10", "  h_tiles"])
+    }
+
     @Test func testRunJson() async {
         _ = nestedWorkspace()
         let result = await parseCommand("list-tree --workspace a --json").cmdOrDie.run(.defaultEnv, .emptyStdin)

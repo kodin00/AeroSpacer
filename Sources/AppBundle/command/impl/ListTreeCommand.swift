@@ -17,7 +17,7 @@ struct ListTreeCommand: Command {
                         case .name(let name): [Workspace.getOrCreate(byName: name.raw)]
                     }
                 }
-        let trees = workspaces.toSet().sorted { $0.name < $1.name }
+        let trees = workspaces.toSet().sorted()
             .map { WorkspaceTreeJson(workspace: $0.name, root: .of($0.rootTilingContainer)) }
 
         return switch args.json {
