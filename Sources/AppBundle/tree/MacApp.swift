@@ -290,7 +290,7 @@ final class MacApp: AbstractApp {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
             try disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, windowId, topLeft, size, job)
             }
         }
     }
@@ -300,7 +300,7 @@ final class MacApp: AbstractApp {
         let semaphore = DispatchSemaphore(value: 0)
         let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, windowId, topLeft, size, job)
             }
             semaphore.signal()
         }
@@ -697,7 +697,9 @@ private func getAxRect(window: AXUIElement) -> Rect? {
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
 }
 
-private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?, _ job: RunLoopJob) throws {
+private let spanFixCooldown = SpanFixCooldown()
+
+private func setFrame(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?, _ job: RunLoopJob) throws {
     // Set size and then the position. The order is important https://github.com/nikitabobko/AeroSpace/issues/143
     //                                                        https://github.com/nikitabobko/AeroSpace/issues/335
     if let size { window.set(Ax.sizeAttr, size) }
@@ -705,6 +707,42 @@ private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?,
     if let topLeft { window.set(Ax.topLeftCornerAttr, topLeft) } else { return }
     try job.checkCancellation()
     if let size { window.set(Ax.sizeAttr, size) }
+    try job.checkCancellation()
+    if let topLeft, let size { try unstickSpanningWindow(window, windowId, topLeft, size, job) }
+}
+
+/// macOS ignores shrinking a window that already spans onto another display.
+/// Slide it back so it no longer spans, resize it, then move it into place
+private func unstickSpanningWindow(_ window: AXUIElement, _ windowId: OpaqueWindowId, _ topLeft: Point, _ size: CGSize, _ job: RunLoopJob) throws {
+    // The common cases go first to save an AX request
+    if !hasMultipleDisplays() || spanFixCooldown.isActive(windowId, now: .now) { return }
+    guard let actual = window.getIndividual(Ax.sizeAttr).valueOrNil(),
+          actual.isNoticeablyBigger(than: size),
+          spansMultipleDisplays(topLeft, actual)
+    else { return }
+    try job.checkCancellation()
+
+    // Don't check for cancellation until the window is back in place
+    let dx = max(0, actual.width - size.width)
+    let dy = max(0, actual.height - size.height)
+    window.set(Ax.topLeftCornerAttr, Point(x: topLeft.x - dx, y: topLeft.y - dy))
+    window.set(Ax.sizeAttr, size)
+    window.set(Ax.topLeftCornerAttr, topLeft)
+
+    if window.getIndividual(Ax.sizeAttr).valueOrNil()?.isNoticeablyBigger(than: size) == true {
+        spanFixCooldown.start(windowId, now: .now)
+    }
+}
+
+private func hasMultipleDisplays() -> Bool {
+    var count: UInt32 = 0
+    return unsafe CGGetActiveDisplayList(0, nil, &count) == .success && count > 1
+}
+
+private func spansMultipleDisplays(_ topLeft: Point, _ size: CGSize) -> Bool {
+    let rect = CGRect(x: topLeft.x, y: topLeft.y, width: size.width, height: size.height).insetBy(dx: 1, dy: 1)
+    var count: UInt32 = 0
+    return unsafe CGGetDisplaysWithRect(rect, 0, nil, &count) == .success && count > 1
 }
 
 // Some undocumented magic
