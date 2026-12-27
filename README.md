@@ -89,10 +89,12 @@ Public Beta. AeroSpace can be used as a daily driver, but expect breaking change
 
 What stops us from 1.0 release:
 - [x] https://github.com/nikitabobko/AeroSpace/issues/131 Performance. Implement thread-per-application to circumvent macOS blocking AX API.
-- [ ] https://github.com/nikitabobko/AeroSpace/issues/1215 _Big refactoring_. Rewrite mutable double-linked core tree data structure to immutable single-linked persistent tree.
-  Important for: stability and potential performance
-  - [ ] https://github.com/nikitabobko/AeroSpace/issues/1216 The big refactoring will help us to fix stability issue that windows may randomly jump to the focused workspace
-  - [ ] https://github.com/nikitabobko/AeroSpace/issues/68 The big refactoring will help us to support macOS native tabs
+- [x] https://github.com/nikitabobko/AeroSpace/issues/1216 Windows may randomly jump to the focused workspace. Fixed in 0.19.0-Beta
+- [ ] https://github.com/nikitabobko/AeroSpace/issues/68 Support macOS native tabs.
+  Available behind the `experimental-native-tabs` config option. What's left is to enable it by default
+- [x] https://github.com/nikitabobko/AeroSpace/issues/304 Cycle through more than two layouts
+- ~~https://github.com/nikitabobko/AeroSpace/issues/1215 _Big refactoring_. Rewrite mutable double-linked core tree data structure to immutable single-linked persistent tree~~
+  Discarded upstream: it made the code harder to work with, and neither of the issues above needed it
 - [x] https://github.com/nikitabobko/AeroSpace/issues/278 Implement shell-like combinators.
   Ignore a lot of crazy fuss in the issue,
   We are most probably going with the minimal approach to only introduce common shell-combinators: `||`, `&&`, `;` and `eval` command to send multiple commands in one go.
