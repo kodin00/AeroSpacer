@@ -62,7 +62,7 @@ Command checklist:
 - [ ] `CmdKind` entry in `../Sources/Common/cmdArgs/cmdArgsManifest.swift`
 - [ ] `CmdArgs` parser in `../Sources/Common/cmdArgs/impl/`
 - [ ] `Command` implementation in `../Sources/AppBundle/command/impl/`, registered in `../Sources/AppBundle/command/cmdManifest.swift`
-- [ ] Documentation in `../docs/aerospace-*` and `../docs/commands.adoc`
+- [ ] Documentation in `../docs/aerospace-*`. `../docs/commands.adoc` is generated from it by `../generate.sh`
   - [ ] Check that site looks alright `./.site/commands.html`
   - [ ] Check that man page looks alright `./.man`
 - [ ] Do `--window-id` and/or `--workspace` flags make sense for the command?
