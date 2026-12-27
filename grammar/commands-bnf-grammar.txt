@@ -74,7 +74,7 @@ aerospace -h;
 
     | quit-server
 
-    | reload-config [--no-gui | --dry-run | --config-path <path>]...
+    | reload-config [--no-gui | --dry-run | --warnings-as-errors | --config-path <path>]...
 
     | resize [--window-id <window_id>] (smart|smart-opposite|width|height) [+|-]<number> [--window-id <window_id>]
 
