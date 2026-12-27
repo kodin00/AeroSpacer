@@ -5,7 +5,7 @@ import HotKey
 
 @MainActor func resetHotKeys() {
     CarbonHotkeys.reset()
-    DoubleTapModifierMonitor.shared.setBindings([:])
+    HotkeyEventTap.resetFailure()
 }
 
 @MainActor var activeMode: String? = mainModeId
@@ -22,18 +22,11 @@ func getBindingsToListen(_ config: Config, activeMode: String?, frontmostAppBund
         activeMode: activeMode,
         frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
     )
-    CarbonHotkeys.setBindings(bindings)
-    var doubleTapBindings: [UInt: HotkeyBinding] = [:]
-    for binding in bindings.values {
-        if case .doubleTapModifier(let modifier) = binding.trigger {
-            doubleTapBindings[modifier.rawValue] = binding
-        }
-    }
-    DoubleTapModifierMonitor.shared.setBindings(doubleTapBindings)
+    HotkeyEventTap.setBindings(Array(bindings.values))
+    CarbonHotkeys.setBindings(getCarbonFallbackBindings(bindings))
 }
 
 @MainActor func onHotkeyPressed(_ binding: HotkeyBinding) {
-    DoubleTapModifierMonitor.shared.cancelPendingTap()
     Task.startUnstructured {
         if let activeMode {
             broadcastEvent(.bindingTriggered(
