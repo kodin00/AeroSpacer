@@ -25,41 +25,48 @@ import Common
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         focusFollowsTask = Task.startUnstructured { @MainActor in
             try checkCancellation(.cancellable)
-            // Ignores macOS menubar dropdown, but, unfortunately, it doesn't ignore non-native menu-like fake windows.
-            // todo: It would be cool to somehow reuse isWindowHeuristic logic here
-            if await isAxWindowUnderMouse(location) == false { return }
+            let hit = await axHitTest(location)
             try checkCancellation(.cancellable)
             let workspace = location.monitorApproximation.visibleWorkspace
-            var window: Window? = nil
-            for child in workspace.floatingWindowsContainer._mruChildren {
-                try checkCancellation(.cancellable)
-                guard let child = child as? Window else { continue }
-                guard let rect = try await child.getAxRect(.cancellable) else { continue }
-                if rect.contains(location) {
-                    window = child
-                    break
-                }
-            }
-            if window == nil {
-                window = location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
-            }
-            if let window {
-                try await runLightSession(.focusFollowsMouse, token) {
-                    _ = window.focusWindow()
-                    window.nativeFocus()
-                }
+            guard let window = try await windowToFocusOnHover(hit, location, workspace) else { return }
+            try await runLightSession(.focusFollowsMouse, token) {
+                _ = window.focusWindow()
+                window.nativeFocus()
             }
         }
     }
 }
 
-@concurrent
-private nonisolated func isAxWindowUnderMouse(_ location: Point) async -> Bool? {
-    let systemwide = AXUIElementCreateSystemWide()
-    var element: AXUIElement?
-    if unsafe AXUIElementCopyElementAtPosition(systemwide, Float(location.x), Float(location.y), &element) != .success {
-        return nil
+@MainActor
+func windowToFocusOnHover(_ hit: AxHitTestResult, _ location: Point, _ workspace: Workspace) async throws -> Window? {
+    switch hit {
+        case .window(let nativeWindowId, let pid):
+            try await managedWindowUnderMouse(Window.get(byNativeId: nativeWindowId, pid: pid), location, workspace)
+        case .noWindow: nil
+        case .failed: try await findWindowByLayout(location, workspace)
     }
-    guard let element else { return nil }
-    return element.getIndividual(Ax.parentWindowRecursive).valueOrNil() != nil || element.getIndividual(Ax.roleAttr).valueOrNil() == kAXWindowRole
+}
+
+@MainActor
+func managedWindowUnderMouse(_ hitWindow: Window?, _ location: Point, _ workspace: Workspace) async throws -> Window? {
+    guard let window = hitWindow, window.nodeWorkspace === workspace else { return nil }
+
+    // Preserve AeroSpace's floating-window priority when the actual window under the pointer is managed.
+    // If the actual window is unmanaged, the guard above returns before this geometry fallback so transient
+    // overlays such as Choosy aren't dismissed in favor of a managed window behind them.
+    guard case .tilingContainer = window.windowParentCases, !window.isFullscreen else { return window }
+    // The hit window is only a proof that nothing unmanaged covers the workspace. Don't return it right away, because
+    // in accordion the neighbours peek out from behind the most recent window, and hovering them must not focus them
+    return try await findWindowByLayout(location, workspace) ?? window
+}
+
+@MainActor
+private func findWindowByLayout(_ location: Point, _ workspace: Workspace) async throws -> Window? {
+    for child in workspace.floatingWindowsContainer._mruChildren {
+        try checkCancellation(.cancellable)
+        guard let child = child as? Window else { continue }
+        guard let rect = try await child.getAxRect(.cancellable) else { continue }
+        if rect.contains(location) { return child }
+    }
+    return location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
 }
