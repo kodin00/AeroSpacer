@@ -51,7 +51,9 @@ func managedWindowUnderMouse(windowId: OpaqueWindowId, location: Point, workspac
         guard let rect = try await child.getAxRect(.cancellable) else { continue }
         if rect.contains(location) { return child }
     }
-    return window
+    // The hit window is only a proof that nothing unmanaged covers the workspace. Don't return it right away, because
+    // in accordion the neighbours peek out from behind the most recent window, and hovering them must not focus them
+    return location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true) ?? window
 }
 
 @concurrent
