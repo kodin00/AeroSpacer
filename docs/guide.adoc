@@ -528,7 +528,7 @@ A workspace that is kept alive preserves its state: monitor assignment and the l
 In `config-version = 2`, the fallback value of `persistent-workspaces` is an empty array.
 In `config-version = 1`, the option cannot be specified explicitly.
 Instead, the list of persistent workspaces is inferred from your bindings
-(`alt-1 = 'workspace 1'` makes the `1` workspace persistent, but `alt-1 = 'exec-and-forget aerospace workspace 1'` doesn't)
+(`alt-1 = 'workspace 1'` and `alt-shift-1 = 'move-node-to-workspace 1'` make the `1` workspace persistent, but `alt-1 = 'exec-and-forget aerospace workspace 1'` doesn't)
 and from <<assign-workspaces-to-monitors,`workspace-to-monitor-force-assignment`>>.
 
 The workspaces that `persistent-workspaces` doesn't keep alive are called <<phantom-workspaces,phantom workspaces>>.
