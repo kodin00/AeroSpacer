@@ -10,7 +10,7 @@ struct ClosedWindowsCacheTest {
     }
 
     @Test func testCachingKeepsMostRecentWindow() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let mostRecent = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
@@ -23,7 +23,7 @@ struct ClosedWindowsCacheTest {
     }
 
     @Test func testFrozenWorkspaceCapturesExistingContainers() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let floating = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
         let hidden = TestWindow.new(id: 2, parent: workspace.macOsNativeHiddenAppsWindowsContainer)
         let fullscreen = TestWindow.new(id: 3, parent: workspace.macOsNativeFullscreenWindowsContainer)
