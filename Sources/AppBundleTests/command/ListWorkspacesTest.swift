@@ -23,6 +23,18 @@ struct ListWorkspacesTest {
         assertEquals(parseCommand("list-workspaces --all --focused --monitor mouse").errorOrNil, "ERROR: Conflicting flags: --all, --focused, --monitor")
     }
 
+    @Test func testParseGnuStyleEquals() {
+        assertNotNil(parseCommand("list-workspaces --monitor=focused --empty=no").cmdOrNil)
+        assertNotNil(parseCommand("list-workspaces --monitor=1 2 --visible=no").cmdOrNil)
+        assertNotNil(parseCommand("list-workspaces --all --format=%{workspace}").cmdOrNil)
+        assertEquals(parseCommand("list-workspaces --all --empty=yes").errorOrNil, "ERROR: Flag '--empty' doesn't accept value 'yes'")
+        assertEquals(parseCommand("list-workspaces --focused=yes").errorOrNil, "ERROR: Flag '--focused' doesn't accept value 'yes'")
+        assertEquals(parseCommand("list-workspaces --all= --count").errorOrNil, "ERROR: Flag '--all' doesn't accept value ''")
+        assertEquals(parseCommand("list-workspaces --all --empty=no --empty").errorOrNil, "ERROR: Duplicated flag '--empty'")
+        assertEquals(parseCommand("list-workspaces --all --format=%{workspace} --count").errorOrNil, "ERROR: Conflicting flags: --count, --format")
+        assertEquals(parseCommand("list-workspaces --all --foo=bar").errorOrNil, "ERROR: Unknown flag '--foo=bar'")
+    }
+
     @Test func testRunAll() async {
         TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
@@ -63,6 +75,21 @@ struct ListWorkspacesTest {
         let result = await parseCommand("list-workspaces --monitor all --empty no").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["a"])
+    }
+
+    @Test func testRunNonEmpty_gnuStyleEquals() async {
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        _ = Workspace.getOrCreate(byName: "b") // empty
+        let result = await parseCommand("list-workspaces --monitor=all --empty=no").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["a"])
+    }
+
+    @Test func testRunFormat_gnuStyleEquals() async {
+        // Only the first '=' separates the flag from its value
+        let result = await parseCommand("list-workspaces --focused --format=%{workspace}=%{workspace-is-focused}").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stdout, ["setUpWorkspacesForTests=true"])
     }
 
     @Test func testRunFocusedAlias() async {

@@ -24,4 +24,15 @@ struct TriggerBindingCommandTest {
         )
         testParseCommandFail("trigger-binding --mode main --", msg: "ERROR: Argument '<binding>' is mandatory", exitCode: 2)
     }
+
+    @Test func testParseGnuStyleEquals() {
+        testParseSingleCommandSucc(
+            "trigger-binding --mode=main foo",
+            TriggerBindingCmdArgs(rawArgs: []).with(\.binding, .initialized("foo")).with(\._mode, "main"),
+        )
+        testParseSingleCommandSucc(
+            "trigger-binding --mode=main -- --mode=foo",
+            TriggerBindingCmdArgs(rawArgs: []).with(\.binding, .initialized("--mode=foo")).with(\._mode, "main"),
+        )
+    }
 }
