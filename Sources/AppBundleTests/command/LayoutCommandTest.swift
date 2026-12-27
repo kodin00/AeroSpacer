@@ -320,6 +320,24 @@ struct LayoutCommandTest {
         assertEquals(root.layoutDescription, .h_tiles([.window(3), .window(1), .window(2)]))
     }
 
+    @Test func testFloatingToTiling_insertedBeforeTheContainerThatMustBeFlattened() async {
+        config.defaultWindowsInsertionPoint = .beforeTheMruWindow
+        let workspace = Workspace.getOrCreate(byName: name)
+        let floating = TestWindow.new(id: 4, parent: workspace.floatingWindowsContainer)
+        let root = workspace.rootTilingContainer
+        TestWindow.new(id: 1, parent: root)
+        let container = TilingContainer.newVTiles(parent: root, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        TestWindow.new(id: 2, parent: container).lifeStatus = .invisible
+        let mru = TestWindow.new(id: 3, parent: container)
+        container.lifeStatus = .mustBeFlattened
+        mru.markAsMostRecentChild()
+
+        await parseCommand("layout --window-id 4 tiling").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertTrue(floating.parent === root)
+        assertEquals(floating.ownIndex(in: .all), 1)
+        assertEquals(container.ownIndex(in: .all), 2)
+    }
+
     @Test func testLayoutTilingOnTiledWindow_isNoop() async {
         let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
