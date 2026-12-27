@@ -231,11 +231,12 @@ final class MacWindow: Window {
 }
 
 extension Window {
+    /// - Parameter autoTile: enable-auto-tiling. The window (re)enters the tiling tree the same way as a new window
     @MainActor
-    func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws -> ResOrTimeout<Void> {
+    func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false, autoTile: Bool = false) async throws -> ResOrTimeout<Void> {
         let data: BindingData
         if forceTile {
-            data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
+            data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self, autoTile: autoTile)
         } else {
             guard let windowType = try await asMacWindow().macApp.getWindowType(windowId, cm).valueOrNilIfTimeout else { return .timeout }
             data = unbindAndGetBindingDataForNewWindow(windowType, workspace, window: self)
@@ -258,15 +259,15 @@ private func unbindAndGetBindingDataForNewWindow(_ windowType: AxUiElementWindow
     switch windowType {
         case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-        case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)
+        case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window, autoTile: window == nil)
     }
 }
 
 // The function is private because it's unsafe. It leaves the window in unbound state
 @MainActor
-private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
+private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?, autoTile: Bool) -> BindingData {
     window?.unbindFromParent() // It's important to unbind to get correct data from below
-    return workspace.prepareTilingWindowInsertion(autoTile: window == nil)
+    return workspace.prepareTilingWindowInsertion(autoTile: autoTile)
 }
 
 @MainActor
