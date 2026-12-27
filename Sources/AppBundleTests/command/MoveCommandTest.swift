@@ -1,5 +1,6 @@
 @testable import AppBundle
 import Common
+import CoreGraphics
 import Testing
 
 @MainActor
@@ -15,6 +16,156 @@ struct MoveCommandTest {
         assertNil(parseCommand("move --floating-pixels 25 down").errorOrNil)
         assertNotNil(parseCommand("move --floating-pixels -1 down").errorOrNil)
         assertNotNil(parseCommand("move --floating-pixels nope down").errorOrNil)
+        assertNil(parseCommand("move --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors right").errorOrNil)
+        assertEquals(
+            parseCommand("move --boundaries-action wrap-around-all-monitors right").errorOrNil,
+            "workspace and wrap-around-all-monitors is an invalid combination of values",
+        )
+    }
+
+    @Test func testWrapAroundAllMonitors_onSingleMonitor() async {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindow.new(id: 3, parent: $0).focusWindow(), true)
+        }
+
+        let command = "move --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors"
+        var result = await parseCommand("\(command) right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(root.layoutDescription, .h_tiles([.window(3), .window(1), .window(2)]))
+        assertEquals(globalFocus.windowOrNil?.windowId, 3)
+
+        result = await parseCommand("\(command) left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(root.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
+        assertEquals(globalFocus.windowOrNil?.windowId, 3)
+    }
+
+    @Test func testWrapAroundAllMonitors_onSingleMonitorWithOppositeRootOrientation() async {
+        let workspace = Workspace.getOrCreate(byName: name)
+        workspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindow.new(id: 2, parent: $0)
+        }
+
+        let result = await parseCommand(
+            "move --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors up",
+        ).cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(
+            workspace.layoutDescription,
+            .workspace([
+                .v_tiles([
+                    .h_tiles([.window(2)]),
+                    .window(1),
+                ]),
+            ]),
+        )
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+    }
+
+    @Test func testWrapAroundAllMonitors_acrossTwoMonitors() async {
+        let (leftMonitor, rightMonitor) = setUpTwoMonitors()
+        let leftWorkspace = Workspace.getOrCreate(byName: "left")
+        let rightWorkspace = Workspace.getOrCreate(byName: "right")
+        assertEquals(leftMonitor.setVisibleWorkspace(leftWorkspace), true)
+        assertEquals(rightMonitor.setVisibleWorkspace(rightWorkspace), true)
+
+        leftWorkspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+        }
+        rightWorkspace.rootTilingContainer.apply {
+            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindow.new(id: 4, parent: $0).focusWindow(), true)
+        }
+
+        let result = await parseCommand(
+            "move --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors right",
+        ).cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(leftWorkspace.rootTilingContainer.layoutDescription, .h_tiles([.window(4), .window(1), .window(2)]))
+        assertEquals(rightWorkspace.rootTilingContainer.layoutDescription, .h_tiles([.window(3)]))
+        assertEquals(globalFocus.windowOrNil?.windowId, 4)
+        assertEquals(globalFocus.workspace, leftWorkspace)
+
+        let reverseResult = await parseCommand(
+            "move --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors left",
+        ).cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        assertEquals(reverseResult.exitCode.rawValue, 0)
+        assertEquals(leftWorkspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
+        assertEquals(rightWorkspace.rootTilingContainer.layoutDescription, .h_tiles([.window(3), .window(4)]))
+        assertEquals(globalFocus.windowOrNil?.windowId, 4)
+        assertEquals(globalFocus.workspace, rightWorkspace)
+    }
+
+    @Test func testWrapAroundAllMonitors_usesSameMonitorAsFocus() async {
+        for orientation in [Orientation.h, .v] {
+            let positive: CardinalDirection = orientation == .h ? .right : .down
+            let negative: CardinalDirection = orientation == .h ? .left : .up
+            for (direction, sourceIndex, expectedIndex) in [(positive, 2, 0), (negative, 0, 2), (positive, 1, 2), (negative, 1, 0)] {
+                setUpWorkspacesForTests()
+                config.defaultRootContainerOrientation = orientation == .h ? .horizontal : .vertical
+                let monitors = setUpMonitorsForTests((0 ..< 3).map { index in
+                    Rect(
+                        topLeftX: orientation == .h ? CGFloat(index) * 1920 : 0,
+                        topLeftY: orientation == .v ? CGFloat(index) * 1080 : 0,
+                        width: 1920,
+                        height: 1080,
+                    )
+                })
+                let workspaces = monitors.enumerated().map { index, monitor in
+                    let workspace = Workspace.getOrCreate(byName: "monitor-\(index)")
+                    assertEquals(monitor.setVisibleWorkspace(workspace), true)
+                    return workspace
+                }
+                let windows = workspaces.enumerated().map { index, workspace in
+                    TestWindow.new(id: OpaqueWindowId(UInt64(index + 1)), parent: workspace.rootTilingContainer)
+                }
+                let sourceWindow = windows[sourceIndex]
+                assertEquals(sourceWindow.focusWindow(), true)
+
+                let options = "--boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors \(direction.rawValue)"
+                let focusResult = await parseCommand("focus \(options)").cmdOrDie.run(.defaultEnv, .emptyStdin)
+                assertEquals(focusResult.exitCode.rawValue, 0)
+                let focusWorkspace = globalFocus.workspace
+                assertEquals(focusWorkspace, workspaces[expectedIndex])
+
+                assertEquals(sourceWindow.focusWindow(), true)
+                let moveResult = await parseCommand("move \(options)").cmdOrDie.run(.defaultEnv, .emptyStdin)
+                assertEquals(moveResult.exitCode.rawValue, 0)
+                assertEquals(sourceWindow.nodeWorkspace, focusWorkspace)
+                assertEquals(globalFocus.workspace, focusWorkspace)
+                assertEquals(globalFocus.windowOrNil?.windowId, sourceWindow.windowId)
+            }
+        }
+    }
+
+    @Test func testWrapAroundAllMonitors_doesNotStealFocusForExplicitWindow() async {
+        let (leftMonitor, rightMonitor) = setUpTwoMonitors()
+        let leftWorkspace = Workspace.getOrCreate(byName: "left")
+        let rightWorkspace = Workspace.getOrCreate(byName: "right")
+        assertEquals(leftMonitor.setVisibleWorkspace(leftWorkspace), true)
+        assertEquals(rightMonitor.setVisibleWorkspace(rightWorkspace), true)
+
+        leftWorkspace.rootTilingContainer.apply {
+            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+        }
+        TestWindow.new(id: 2, parent: rightWorkspace.rootTilingContainer)
+
+        let result = await parseCommand(
+            "move --window-id 2 --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors right",
+        ).cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(leftWorkspace.rootTilingContainer.layoutDescription, .h_tiles([.window(2), .window(1)]))
+        assertEquals(rightWorkspace.rootTilingContainer.layoutDescription, .h_tiles([]))
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.workspace, leftWorkspace)
     }
 
     @Test func testMoveFloatingWindowByPixels() async throws {
@@ -547,6 +698,15 @@ struct MoveCommandTest {
         )
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
+}
+
+@MainActor
+private func setUpTwoMonitors() -> (left: MonitorInfo, right: MonitorInfo) {
+    let monitors = setUpMonitorsForTests([
+        Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080),
+        Rect(topLeftX: 1920, topLeftY: 0, width: 1920, height: 1080),
+    ])
+    return (monitors[0], monitors[1])
 }
 
 extension TreeNode {
