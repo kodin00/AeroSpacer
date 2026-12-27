@@ -18,6 +18,23 @@ struct NativeTabsTest {
         tracker.expectStep(alive: [1, 2], listed: [2], statuses: [barA: .hosted(host: 2, tabCount: 2)], lifeStatuses: [2: .alive], takeovers: [(1, 2)])
     }
 
+    /// New windows aren't registered while the mouse button is down. See: isLeftMouseButtonDown
+    @Test func testSwitchTabWithMouseKeepsTheTabGroupInLayout() {
+        var tracker = NativeTabTracker()
+        tracker.step(listed: [1, 5], discovered: [1: (barA, 2)])
+
+        // Mouse down. AXWindows contains 2 and 5
+        tracker.expectStep(alive: [1, 5], listed: [5], statuses: [barA: .hostedByUnregisteredWindow], lifeStatuses: [1: .alive, 5: .alive])
+        // Mouse up
+        tracker.expectStep(alive: [1, 2, 5], listed: [2, 5], statuses: [barA: .hosted(host: 2, tabCount: 2)], lifeStatuses: [2: .alive, 5: .alive], takeovers: [(1, 2)])
+    }
+
+    @Test func testCloseTabWhileMouseIsDown() {
+        var tracker = NativeTabTracker()
+        tracker.step(listed: [1, 5], discovered: [1: (barA, 2)])
+        tracker.expectStep(alive: [5], listed: [5], statuses: [barA: .hostedByUnregisteredWindow], lifeStatuses: [5: .alive])
+    }
+
     @Test func testTwoTabGroupsSwitchInOneRefresh() {
         var tracker = NativeTabTracker()
         tracker.step(listed: [1, 3], discovered: [1: (barA, 2), 3: (barB, 2)])

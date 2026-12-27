@@ -569,10 +569,13 @@ final class MacApp: AbstractApp {
             }
 
             var listedWindowIds: Set<UInt32> = []
+            var unregisteredWindowIds: Set<UInt32> = []
             for (id, window) in axWindows {
                 try job.checkCancellation()
                 if try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job) != nil {
                     listedWindowIds.insert(id)
+                } else {
+                    unregisteredWindowIds.insert(id)
                 }
             }
 
@@ -581,6 +584,7 @@ final class MacApp: AbstractApp {
                 switch try readNativeTabSnapshot(
                     windows: aliveOrInvisible,
                     listedWindowIds: listedWindowIds,
+                    unregisteredWindowIds: unregisteredWindowIds,
                     previousTracker: previousTracker,
                     tabBars: &localTabBars,
                     job,
@@ -725,6 +729,7 @@ private enum AxRefreshResult: Sendable {
 private func readNativeTabSnapshot(
     windows: [UInt32: AxWindow],
     listedWindowIds: Set<UInt32>,
+    unregisteredWindowIds: Set<UInt32>,
     previousTracker: NativeTabTracker,
     tabBars: inout AxTabBars,
     _ job: RunLoopJob,
@@ -744,8 +749,8 @@ private func readNativeTabSnapshot(
                     case .timeout: return .timeout
                     case .res(let tabs): statuses[id] = .hosted(host: host, tabCount: tabs?.count ?? group.tabCount)
                 }
-            case .res(_?):
-                break
+            case .res(let host?):
+                if unregisteredWindowIds.contains(host) { statuses[id] = .hostedByUnregisteredWindow }
             case .res(nil):
                 try job.checkCancellation()
                 switch tabBar.getIndividual(Ax.tabsAttr) {

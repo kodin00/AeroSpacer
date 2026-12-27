@@ -7,6 +7,8 @@ struct TabGroup: Sendable {
 
 enum TabBarStatus: Sendable {
     case hosted(host: UInt32, tabCount: Int)
+    /// The user holds the mouse button on another tab. New windows aren't registered until the button is released
+    case hostedByUnregisteredWindow
     case dissolved(isHostClosed: Bool)
 }
 
@@ -35,7 +37,7 @@ struct NativeTabTracker: Sendable {
         listedWindowIds rawListed: Set<UInt32>,
         tabBarStatuses: [Int: TabBarStatus],
     ) -> (windowIds: Set<UInt32>, activeTabBarIds: Set<Int>) {
-        let listed = rawListed.intersection(aliveWindowIds)
+        let listed = listedWindowIds(rawListed, aliveWindowIds: aliveWindowIds, tabBarStatuses)
         let tracked = aliveWindowIds.filter { trackedWindowIds.contains($0) || listed.contains($0) }
         let state = reconcileKnownTabBars(tabBarStatuses, tracked: tracked, listed: listed)
         let hasDeparted = self.listedWindowIds.contains { !listed.contains($0) }
@@ -47,7 +49,7 @@ struct NativeTabTracker: Sendable {
         _ snapshot: NativeTabSnapshot,
         orderedInWindowIds: () -> Set<UInt32>?,
     ) -> (lifeStatuses: [UInt32: WindowLifeStatus], takeovers: [(from: UInt32, to: UInt32)]) {
-        let listed = snapshot.listedWindowIds.intersection(snapshot.aliveWindowIds)
+        let listed = listedWindowIds(snapshot.listedWindowIds, aliveWindowIds: snapshot.aliveWindowIds, snapshot.tabBarStatuses)
         // AXFocusedWindow can report a newly selected tab before AXWindows lists it
         var tracked = snapshot.aliveWindowIds.filter { trackedWindowIds.contains($0) || listed.contains($0) }
         var state = reconcileKnownTabBars(snapshot.tabBarStatuses, tracked: tracked, listed: listed)
@@ -78,6 +80,19 @@ struct NativeTabTracker: Sendable {
         return (tracked.associate { listed.contains($0) ? .alive : .invisible }, state.takeovers)
     }
 
+    private func listedWindowIds(
+        _ listedWindowIds: Set<UInt32>,
+        aliveWindowIds: Set<UInt32>,
+        _ tabBarStatuses: [Int: TabBarStatus],
+    ) -> Set<UInt32> {
+        // The former frontmost tab represents the tab group until the new one is registered. Otherwise, the tab group
+        // disappears from the layout for as long as the mouse button is down
+        let representatives = tabGroups.compactMap { id, group in
+            if case .hostedByUnregisteredWindow = tabBarStatuses[id] { group.host } else { nil }
+        }
+        return listedWindowIds.union(representatives).intersection(aliveWindowIds)
+    }
+
     private func reconcileKnownTabBars(
         _ tabBarStatuses: [Int: TabBarStatus],
         tracked: Set<UInt32>,
@@ -106,7 +121,7 @@ struct NativeTabTracker: Sendable {
                         state.tabGroups[id] = group
                         state.tabBarByHost[group.host] = id
                     }
-                case nil:
+                case .hostedByUnregisteredWindow, nil:
                     if tracked.contains(group.host), state.tabBarByHost[group.host] == nil {
                         state.tabGroups[id] = group
                         state.tabBarByHost[group.host] = id
