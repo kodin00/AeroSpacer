@@ -33,8 +33,7 @@ enum HotkeyEventTap {
         if isFailureReported { return }
         if let tap = getTap() {
             if CGEvent.tapIsEnabled(tap: tap) { return }
-            CGEvent.tapEnable(tap: tap, enable: true)
-            if CGEvent.tapIsEnabled(tap: tap) { return }
+            if tryReenable(tap) { return }
             CFMachPortInvalidate(tap) // It also stops the thread
         }
         let tap = startTap()
@@ -93,10 +92,17 @@ private func getTap() -> CFMachPort? { tapLock.withLockUnchecked { $0 } }
 
 private let matcher = OSAllocatedUnfairLock(initialState: HotkeyMatcher())
 
+/// Without the permission, macOS disables the tap over and over. Fighting back may freeze the keyboard in all apps
+private func tryReenable(_ tap: CFMachPort) -> Bool {
+    if !AXIsProcessTrusted() { return false }
+    CGEvent.tapEnable(tap: tap, enable: true)
+    return CGEvent.tapIsEnabled(tap: tap)
+}
+
 /// Runs on the thread of the tap. It must be fast. It must not wait for the main thread, and must not use AX API
 private let tapCallback: CGEventTapCallBack = { _, type, event, _ in
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-        if let tap = getTap() { CGEvent.tapEnable(tap: tap, enable: true) }
+        if let tap = getTap() { _ = tryReenable(tap) }
         // If it didn't help, then the main thread recreates the tap or reports the failure
         Task.startUnstructured { @MainActor in HotkeyEventTap.ensureIsRunning() }
         return nil
