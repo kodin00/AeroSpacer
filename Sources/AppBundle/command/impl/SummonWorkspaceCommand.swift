@@ -23,11 +23,15 @@ struct SummonWorkspaceCommand: Command {
                     break
                 case .swap:
                     let currentWorkspace = monitor.visibleWorkspace
-                    if otherMonitor.setVisibleWorkspace(currentWorkspace) && monitor.setVisibleWorkspace(workspace) {
-                        return .from(bool: workspace.focusWorkspace())
-                    } else {
-                        return .fail(io.err("Can't swap workspaces due to workspace-to-monitor-force-assignment restrictions"))
+                    // Check both assignments first, so that a failure doesn't leave the workspaces half swapped
+                    guard isValidAssignment(workspace: currentWorkspace, point: otherMonitor.rect.topLeftCorner),
+                          isValidAssignment(workspace: workspace, point: monitor.rect.topLeftCorner),
+                          otherMonitor.setVisibleWorkspace(currentWorkspace),
+                          monitor.setVisibleWorkspace(workspace)
+                    else {
+                        return .fail(io.err("Can't swap workspaces '\(currentWorkspace.name)' and '\(workspace.name)'. workspace-to-monitor-force-assignment doesn't allow it"))
                     }
+                    return .from(bool: workspace.focusWorkspace())
                 case .focus:
                     return .from(bool: workspace.focusWorkspace())
             }
