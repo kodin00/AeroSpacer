@@ -5,6 +5,7 @@ import SwiftUI
 
 @main
 struct AeroSpaceApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate: AppDelegate
     @StateObject var viewModel = TrayMenuModel.shared
     @StateObject var messageModel = MessageModel.shared
     @Environment(\.openWindow) var openWindow: OpenWindowAction
