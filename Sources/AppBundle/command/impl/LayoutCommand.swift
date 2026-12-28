@@ -38,8 +38,7 @@ struct LayoutCommand: Command {
                 node = .tilingContainer(target.workspace.rootTilingContainer)
         }
 
-        let targetDescription = args.toggleBetween.val.first(where: { !node.matchesDescription($0) })
-            ?? args.toggleBetween.val.first.orDie()
+        let targetDescription = node.nextDescription(in: args.toggleBetween.val)
         if node.matchesDescription(targetDescription) {
             switch args.failIfNoop {
                 case true: return .fail
@@ -113,6 +112,15 @@ struct LayoutCommand: Command {
 }
 
 extension ConventionalWindowParentCases {
+    fileprivate func nextDescription(in descriptions: [LayoutCmdArgs.LayoutDescription]) -> LayoutCmdArgs.LayoutDescription {
+        // The position in the cycle is only well-defined if at most one description can describe any layout.
+        // Counterexample: 'layout tiles horizontal vertical'. It must switch h_accordion to tiles, not to vertical
+        let currentIndex = descriptions.areMutuallyExclusive ? descriptions.firstIndex(where: matchesDescription) : nil
+        let nextIndex = currentIndex.map { $0 + 1 } ?? 0
+        let cycle = descriptions[nextIndex...] + descriptions[..<nextIndex]
+        return cycle.first { !matchesDescription($0) } ?? descriptions.first.orDie()
+    }
+
     fileprivate func matchesDescription(_ layout: LayoutCmdArgs.LayoutDescription) -> Bool {
         return switch layout {
             case .accordion:   tilingContainerOrNil?.layout == .accordion
@@ -125,6 +133,26 @@ extension ConventionalWindowParentCases {
             case .v_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .v } == true
             case .tiling:      tilingContainerOrNil != nil
             case .floating:    floatingWindowsContainerOrNil != nil
+        }
+    }
+}
+
+extension [LayoutCmdArgs.LayoutDescription] {
+    fileprivate var areMutuallyExclusive: Bool {
+        let concreteLayouts = flatMap(\.concreteLayouts)
+        return Set(concreteLayouts).count == concreteLayouts.count
+    }
+}
+
+extension LayoutCmdArgs.LayoutDescription {
+    fileprivate var concreteLayouts: [Self] {
+        switch self {
+            case .accordion: [.h_accordion, .v_accordion]
+            case .tiles: [.h_tiles, .v_tiles]
+            case .horizontal: [.h_accordion, .h_tiles]
+            case .vertical: [.v_accordion, .v_tiles]
+            case .tiling: [.h_accordion, .v_accordion, .h_tiles, .v_tiles]
+            case .h_accordion, .v_accordion, .h_tiles, .v_tiles, .floating: [self]
         }
     }
 }

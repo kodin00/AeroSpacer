@@ -9,7 +9,7 @@ AeroSpacer bundles the following dependencies and uses the following materials:
 **HotKey**.
 [HotKey GitHub link](https://github.com/soffes/HotKey).
 [HotKey MIT license](./third-party-license/LICENSE-HotKey.txt).
-HotKey is used as a more convenient wrapper around macOS Carbon API to listen for global shortcuts.
+HotKey is used as a more convenient wrapper around macOS Carbon API to listen for global shortcuts while the event tap is not available.
 
 **TOMLDecoder**.
 [TOMLDecoder GitHub link](https://github.com/dduan/TOMLDecoder).

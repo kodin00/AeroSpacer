@@ -62,7 +62,7 @@ struct SecureInputView: View {
                     .padding(6)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("AeroSpacer cannot respond to keyboard shortcuts while **Secure Input** is active. **Secure Input** is a macOS security feature that prevents applications from reading keyboard events.")
+                    Text("AeroSpacer shortcuts may not work while **Secure Input** is active. Side-specific modifiers and double taps never do. **Secure Input** is a macOS security feature that prevents applications from reading keyboard events.")
                     Text("**Secure Input** is activated by: \(reportedOwner)")
                         .lineLimit(1)
                         .truncationMode(.middle)

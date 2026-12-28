@@ -136,7 +136,14 @@ final class MacWindow: Window {
         macApp.nativeFocus(windowId)
     }
 
-    override func closeAxWindow() {
+    @MainActor override func closeAxWindow() async {
+        switch await macApp.closeTabGroup(windowId) {
+            case true?:
+                garbageCollect(skipClosedWindowsCache: true)
+                return
+            case false?: return // Some tabs are still open. The next refresh will figure out what to do with the window
+            case nil: break
+        }
         garbageCollect(skipClosedWindowsCache: true)
         macApp.closeAndUnregisterAxWindow(windowId)
     }

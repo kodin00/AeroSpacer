@@ -64,7 +64,12 @@ Possible values:
 * `horizontal|vertical` - Change orientation but preserve layout
 * `tiling|floating` - Toggle between floating/tiling mode
 +
-If several `<target-layout>` are supplied, then the first one that doesn't describe the currently active layout is applied.
+If several `<target-layout>` are supplied, then the command cycles through them:
+it applies the one that goes after the currently active layout, and wraps around at the end.
+If none of them describes the currently active layout, then the first one is applied.
++
+If the supplied `<target-layout>` overlap (e.g. `tiles` and `horizontal` both describe `h_tiles`),
+then the first one that doesn't describe the currently active layout is applied.
 
 // =========================================================== Examples
 include::./util/conditional-examples-header.adoc[]
@@ -80,6 +85,9 @@ include::./util/conditional-examples-header.adoc[]
 
 * Switch to `tiles` layout. Toggle the layout orientation if already in `tiles` layout: +
 `aerospace layout tiles horizontal vertical`
+
+* Cycle through all tiling layouts: +
+`aerospace layout h_tiles v_tiles h_accordion v_accordion`
 
 * Make the next window that opens floating: +
 `aerospace layout floating --for-next-detected-window`

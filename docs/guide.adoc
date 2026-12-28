@@ -102,6 +102,41 @@ Working with binding modes consists of two parts:
     equal = 'resize smart +50'
 ----
 
+[#modifiers]
+=== Modifiers
+
+The modifiers are `cmd`, `alt`, `ctrl`, and `shift`.
+They match both the left and the right key.
+
+Add `l` or `r` to match only one of the keys:
+`lcmd`, `rcmd`, `lalt`, `ralt`, `lctrl`, `rctrl`, `lshift`, and `rshift`.
+
+[source,toml]
+----
+[mode.main.binding]
+    lalt-2 = 'workspace 2'       # right-alt-2 still types '@' on layouts that have it there
+    ralt-shift-h = 'move left'   # The right alt, and any shift
+----
+
+* The match is exact. `lalt-h` isn't triggered if the right alt is held too. `lalt-ralt-h` requires both keys.
+* If several bindings match, the one with more side-specific modifiers wins.
+E.g. with `alt-h` and `lalt-h` in the config, `alt-h` is only triggered by the right alt.
+* Some apps that remap or synthesize keys don't report the side. Only modifiers without the side match such keys.
+* You can use side-specific modifiers in <<double-tap-bindings,double taps>> and in <<key-mapping,aliases>>.
+
+[#secure-input]
+==== Secure Input
+
+macOS hides the keyboard from other apps while you are in a password field, or in an app that enables Secure Input.
+During that time:
+
+* Bindings with side-specific modifiers and double-tap bindings don't work.
+* Other bindings fall back to the older macOS hotkey API, which doesn't depend on seeing the keyboard.
+The exception is a binding that has a side-specific counterpart, like `alt-h` next to `lalt-h`:
+the older API can't tell them apart, so neither works.
+
+AeroSpacer shows a lock icon in the corner of the screen while Secure Input is active. Click it to see which app has enabled it.
+
 [#double-tap-bindings]
 === Double-tap a modifier
 
@@ -115,9 +150,9 @@ Repeat a modifier to bind a command to a double tap of that modifier: `alt-alt`,
 
 * Both taps must be quick (350 milliseconds). Holding the modifier isn't a tap.
 * Any other key, modifier or mouse button in between cancels the double tap.
-* The left and the right key of the same modifier are not distinguished.
+* `alt-alt` accepts the left and the right key in any order. Use `lalt-lalt` or `ralt-ralt` to pick the side.
 * The modifier still reaches the focused application.
-* Double-tap bindings don't work while macOS Secure Input is active (e.g. in password fields).
+* Double-tap bindings don't work during <<secure-input>>.
 
 [#keybindings-disabled-for-frontmost-apps]
 === Disable keybindings for certain apps
@@ -582,6 +617,35 @@ From xref:commands.adoc#focus[focus] command perspective, floating windows are p
 The floating window parent container is determined as the smallest tiling container that contains the center of the floating window.
 
 This technique eliminates the need for an additional binding for focusing floating windows.
+
+[#native-tabs]
+=== macOS native tabs
+
+macOS lets apps group several windows into tabs of a single window (e.g. Finder, Terminal, Ghostty, TextEdit, or any app that has `Window -> Merge All Windows` in its menu bar).
+For the accessibility API, each native tab is a separate window.
+That's why, by default, AeroSpacer may treat native tabs as separate windows.
+
+If you use native tabs, you can opt in to the experimental support:
+
+[source,toml]
+----
+experimental-native-tabs = true # Fallback value (if you omit the key): false
+----
+
+It requires AeroSpacer restart. When the option is enabled:
+
+* All tabs of a window are a single window in the <<tree,tree>>. It keeps its window ID, its place in the tree, and its size when you open, switch, and close tabs. It works for <<floating-windows,floating windows>> as well.
+* Switching tabs doesn't trigger <<on-window-detected-callback,on-window-detected>>, <<on-focus-changed-callbacks,on-focus-changed>>, and the corresponding xref:commands.adoc#subscribe[subscribe] events.
+* xref:commands.adoc#close[close] and xref:commands.adoc#close-all-windows-but-current[close-all-windows-but-current] close the window with all its tabs. If the app asks you to save the changes in one of the tabs, the remaining tabs stay open.
+
+Known limits:
+
+* AeroSpacer recognizes tabs by the standard macOS tab bar. Tabs that apps draw on their own aren't separate windows for macOS, and they don't need the option.
+* If you drag a tab out of a window with only two tabs, the frontmost tab keeps the place in the tree, and the other tab is laid out as a new window.
+* If you close a window with two tabs, and the app opens a new window at the very same moment, the new window may take the place of the closed one.
+* When tab titles change quickly, merging windows into tabs may be noticed with a delay of up to half a second.
+* Xcode may show a new tab before its tab bar. In that case, the tab may be laid out as a new window.
+* `close` closes only one tab if the window is minimized, or if AeroSpacer can't tell which window is the next tab.
 
 [#emulation-of-virtual-workspaces]
 == Emulation of virtual workspaces

@@ -94,6 +94,21 @@ struct DoubleTapModifierBindingTest {
         ]), [])
     }
 
+    @Test func testSides() {
+        func taps(_ first: NSEvent.ModifierFlags, _ second: NSEvent.ModifierFlags) -> [NSEvent.ModifierFlags] {
+            detect([.flags(first, 1.0), .flags([], 1.1), .flags(second, 1.2), .flags([], 1.3)])
+        }
+        assertEquals(taps(.leftOption, .leftOption), [.leftOption])
+        assertEquals(taps(.rightShift, .rightShift), [.rightShift])
+        assertEquals(taps(.leftOption, .rightOption), [.option])
+        assertEquals(taps(.leftOption, .leftShift), [])
+        // Both keys are held at the same time
+        assertEquals(detect([
+            .flags(.leftOption, 1.00), .flags([.leftOption, .rightOption], 1.02), .flags(.rightOption, 1.04), .flags([], 1.06),
+            .flags(.leftOption, 1.10), .flags([], 1.15),
+        ]), [])
+    }
+
     @Test func testModifiersHeldAtStartAreNotTaps() {
         // 'alt-shift-semicolon' switched the mode, and its modifiers are not released yet
         assertEquals(detect(held: [.option, .shift], [
