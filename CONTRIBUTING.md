@@ -57,8 +57,3 @@ Do you like the project? Does AeroSpacer finally fix your problems with windows 
 ## Share your workflow and tips
 
 Submit your tips to [the Goodies page](https://nikitabobko.github.io/AeroSpace/goodies). The source code of the page can be found in `./docs` directory
-
-## Support the project financially
-
-Supporting the project financially counts as a contribution (even if it's just a $1/month).
-You can sponsor the project on GitHub Sponsors page: https://github.com/sponsors/nikitabobko
